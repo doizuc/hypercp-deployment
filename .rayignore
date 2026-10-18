@@ -2,9 +2,6 @@
 # Build tools (not required by processing workers)
 conda_to_wheel/
 
-# Local wheel artifacts (it uses the ones in )
-wheels/
-
 # Tests and development files
 tests/
 .pytest_cache/
