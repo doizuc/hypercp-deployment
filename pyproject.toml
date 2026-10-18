@@ -1,0 +1,46 @@
+[project]
+name = "hypercp-prod"
+version = "0.1.0"
+description = "Converted from hypercp environment.yml"
+requires-python = ">=3.14"
+dependencies = [
+    "pyqt5",
+    "requests",
+    "tqdm",
+    "numpy",
+    "h5py",
+    "pytz",
+    "matplotlib",
+    "scipy",
+    "pandas",
+    "pysolar",
+    "xarray",
+    "cdsapi",
+    "netcdf4",
+    "tables",
+    "pyspectral",
+    "pyqtgraph",
+    "pip",
+    "comet_maths",
+    "punpy",
+    "fpdf2",
+    "lmfit",
+    "ocdb==0.2.14",
+    "j6s==1.0.2",
+]
+
+[project.optional-dependencies]
+distributed = [
+    "ray[default]==2.59.0",
+]
+
+[tool.uv]
+managed = true
+
+#[tool.uv.sources]
+#ocdb = { path = "wheels/ocdb-0.2.14-py3-none-any.whl" }
+#j6s = { path = "wheels/j6s-1.0.2-py3-none-macosx_11_0_arm64.whl" }
+
+[tool.uv.sources]
+ocdb = { path = "/mnt/shared/wheels/ocdb-0.2.14-py3-none-any.whl" }
+j6s = { path = "/mnt/shared/wheels/j6s-1.0.2-py3-none-linux_x86_64.whl" }

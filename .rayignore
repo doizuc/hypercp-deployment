@@ -1,0 +1,23 @@
+# Files Ray will ignore when caching environment
+# Build tools (not required by processing workers)
+conda_to_wheel/
+
+# Local wheel artifacts (it uses the ones in )
+wheels/
+
+# Tests and development files
+tests/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Temporary files
+*.log
+*.tmp
+*.bak
+.DS_Store
+
+# Local datasets
+datasets/
