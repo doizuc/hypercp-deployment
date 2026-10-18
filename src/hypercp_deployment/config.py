@@ -9,6 +9,9 @@ from pathlib import Path
 from typing import Mapping
 
 
+project_dir = "hypercp-deployment"
+
+
 @dataclass(frozen=True)
 class ProjectPaths:
     project_source_dir: Path
@@ -59,20 +62,17 @@ def load_paths(
     configured_shared_root = env.get("PATH_TO_SHARED")
     if configured_shared_root:
         shared_root = _absolute_path(configured_shared_root, relative_to=project_root)
-    elif Path("/mnt/shared").is_dir():
-        shared_root = Path("/mnt/shared")
+    elif Path(f"/mnt/shared/datasets/{project_dir}").is_dir():
+        shared_root = Path(f"/mnt/shared/datasets/{project_dir}")
     else:
         shared_root = project_root / "shared_data"
 
     local_root = _absolute_path(
-        env.get(
-            "PATH_TO_LOCAL",
-            Path(tempfile.gettempdir()) / "hypercp-deployment",
-        ),
+        env.get("PATH_TO_LOCAL", Path(tempfile.gettempdir()) / project_dir),
         relative_to=project_root,
     )
     cache_home = _absolute_path(
-        env.get("XDG_CACHE_HOME", Path.home() / ".cache"),
+        env.get("XDG_CACHE_HOME", Path.home() / f"{project_dir}.cache"),
         relative_to=project_root,
     )
 
@@ -83,32 +83,15 @@ def load_paths(
         project_source_dir=project_root,
         hypercp_source_dir=hypercp_source,
         shared_root=shared_root,
-        configuration_dir=configured_path(
-            "PATH_TO_CFG", shared_root / "configurations"
-        ),
-        characterization_dir=configured_path(
-            "PATH_TO_CAL", shared_root / "characterizations"
-        ),
+        configuration_dir=configured_path("PATH_TO_CFG", shared_root / "configurations"),
+        characterization_dir=configured_path("PATH_TO_CAL", shared_root / "characterizations"),
         raw_data_dir=configured_path("PATH_TO_RAW", shared_root / "raw"),
-        ancillary_data_dir=configured_path(
-            "PATH_TO_ANC", shared_root / "ancillaries"
-        ),
-        output_data_dir=configured_path(
-            "PATH_TO_OUT", shared_root / "hypercp_out"
-        ),
-        submitted_data_dir=configured_path(
-            "PATH_TO_SUB", shared_root / "submitted"
-        ),
-        shared_wheels_dir=configured_path(
-            "PATH_TO_WHEELS", shared_root / "wheels"
-        ),
-        shared_lookup_table_dir=configured_path(
-            "PATH_TO_LOOKUP_TABLES", shared_root / "lookup_tables"
-        ),
+        ancillary_data_dir=configured_path("PATH_TO_ANC", shared_root / "ancillaries"),
+        output_data_dir=configured_path("PATH_TO_OUT", shared_root / "hypercp_out"),
+        submitted_data_dir=configured_path("PATH_TO_SUB", shared_root / "submitted"),
+        shared_wheels_dir=configured_path("PATH_TO_WHEELS", shared_root / "wheels"),
+        shared_lookup_table_dir=configured_path("PATH_TO_LOOKUP_TABLES", shared_root / "lookup_tables"),
         node_local_root=local_root,
         node_local_work_dir=configured_path("PATH_TO_WK", local_root / "wk"),
-        node_local_lookup_cache_dir=configured_path(
-            "PATH_TO_LUT_CACHE",
-            cache_home / "hypercp-deployment" / "lookup_tables",
-        ),
+        node_local_lookup_cache_dir=configured_path("PATH_TO_LUT_CACHE", cache_home / project_dir / "lookup_tables"),
     )
