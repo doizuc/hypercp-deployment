@@ -109,6 +109,6 @@ def load_paths(
         node_local_work_dir=configured_path("PATH_TO_WK", local_root / "wk"),
         node_local_lookup_cache_dir=configured_path(
             "PATH_TO_LUT_CACHE",
-            cache_home / "hypercp-prod" / "lookup_tables",
+            cache_home / "hypercp-deployment" / "lookup_tables",
         ),
     )

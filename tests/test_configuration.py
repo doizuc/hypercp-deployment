@@ -28,7 +28,10 @@ class ConfigurationTests(unittest.TestCase):
             self.assertEqual(paths.node_local_work_dir, paths.node_local_root / "wk")
             self.assertEqual(
                 paths.node_local_lookup_cache_dir,
-                Path.home() / ".cache" / "hypercp-prod" / "lookup_tables",
+                Path.home()
+                / ".cache"
+                / "hypercp-deployment"
+                / "lookup_tables",
             )
 
     def test_environment_overrides_are_resolved_independently(self):

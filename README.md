@@ -104,11 +104,9 @@ Configuration environment variables:
 - `PATH_TO_WK`: node-local processing work directory; defaults to `$PATH_TO_LOCAL/wk`.
 - `PATH_TO_WHEELS`: shared wheel directory; defaults to `$PATH_TO_SHARED/wheels`.
 - `PATH_TO_LOOKUP_TABLES`: optional shared lookup-table seed directory; defaults to `$PATH_TO_SHARED/lookup_tables`.
-- `PATH_TO_LUT_CACHE`: persistent node-local lookup cache; defaults to `${XDG_CACHE_HOME:-~/.cache}/hypercp-prod/lookup_tables`.
+- `PATH_TO_LUT_CACHE`: persistent node-local lookup cache; defaults to `${XDG_CACHE_HOME:-~/.cache}/hypercp-deployment/lookup_tables`.
 
 Relative overrides are resolved against the project root. `XDG_CACHE_HOME` controls the default cache root when `PATH_TO_LUT_CACHE` is unset.
-
-The default lookup-cache directory retains its original `hypercp-prod` name so existing node-local table downloads remain reusable after the project rename.
 
 ## Lookup-table cache
 
