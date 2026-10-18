@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 name = "hypercp-deployment"
 version = "0.1.0"
 description = "Converted from hypercp environment.yml"
-requires-python = ">=3.14"
+requires-python = "==3.14.8"
 dependencies = [
     # BEGIN HYPERCP DEPENDENCIES
     "pyqt5",
