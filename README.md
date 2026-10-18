@@ -19,7 +19,7 @@ This lock step needs the Linux wheel path to be mounted. The repository also con
 
     uv sync --frozen --extra maintenance
 
-The `ocdb` and `j6s` wheel sources are selected by uv platform markers, so Linux does not install the macOS wheel and macOS does not install the Linux wheel. Do not copy Linux wheels onto macOS or switch source paths by hand. The Python package uses the `src/` layout and is built with Hatchling.
+The `ocdb` and `j6s` wheel sources are selected by uv platform markers, so Linux does not install the macOS wheel and macOS does not install the Linux wheel. Lock resolution is limited to the supported Linux x86-64 and macOS ARM64 targets; other platforms need their own wheel source and environment marker before they can be locked. Do not copy Linux wheels onto macOS or switch source paths by hand. The Python package uses the `src/` layout and is built with Hatchling.
 
 Build custom wheels only when a package version or native payload needs changing. Inspect `/mnt/shared/wheels` before building:
 

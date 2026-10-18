@@ -110,6 +110,13 @@ ocdb = {{ path = "/mnt/shared/wheels/ocdb-0.2.14-py3-none-any.whl" }}
 
         self.assertEqual(project["project"]["requires-python"], ">=3.14")
         self.assertEqual(
+            project["tool"]["uv"]["environments"],
+            [
+                "sys_platform == 'linux' and platform_machine == 'x86_64'",
+                "sys_platform == 'darwin' and platform_machine == 'arm64'",
+            ],
+        )
+        self.assertEqual(
             project["project"]["name"],
             "hypercp-deployment",
         )
