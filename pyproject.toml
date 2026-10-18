@@ -3,7 +3,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
-name = "hypercp-prod"
+name = "hypercp-deployment"
 version = "0.1.0"
 description = "Converted from hypercp environment.yml"
 requires-python = ">=3.14"
@@ -36,7 +36,7 @@ dependencies = [
 ]
 
 [project.scripts]
-hypercp-prod = "hypercp_prod.distributed:main"
+hypercp-deployment = "hypercp_deployment.distributed:main"
 
 [project.optional-dependencies]
 distributed = [
@@ -50,7 +50,7 @@ maintenance = [
 managed = true
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/hypercp_prod"]
+packages = ["src/hypercp_deployment"]
 
 [tool.uv.sources]
 ocdb = [

@@ -15,7 +15,7 @@ SOURCE_ROOT = PROJECT_ROOT / "src"
 if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
 
-from hypercp_prod.config import load_paths  # noqa: E402
+from hypercp_deployment.config import load_paths  # noqa: E402
 
 
 def build_linux_wheels(output_directory: Path, *, overwrite: bool = False) -> list[Path]:

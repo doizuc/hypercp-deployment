@@ -1,4 +1,4 @@
-# hypercp-prod
+# hypercp-deployment
 
 Production wrapper for NASA's HyperCP processor. Python dependencies are managed by uv; Ray supplies the existing cluster's automatic working-directory packaging and worker-side uv environments. Python 3.14 and uv are required.
 
@@ -6,8 +6,8 @@ Production wrapper for NASA's HyperCP processor. Python dependencies are managed
 
 Clone the wrapper and initialize the pinned HyperCP submodule:
 
-    git clone <hypercp-prod-url>
-    cd hypercp-prod
+    git clone <hypercp-deployment-url>
+    cd hypercp-deployment
     git submodule update --init --recursive
 
 The submodule is pinned to a commit on upstream `dev`. Setup and processing do not update it. On Linux, make sure the Linux custom wheels exist in `/mnt/shared/wheels`, then resolve and install the project:
@@ -78,21 +78,21 @@ First check Ray's uv environment propagation, custom wheel imports and the files
 
 Submit deployment IDs to the existing Ray cluster:
 
-    uv run --extra distributed hypercp-prod 7 8 --ray-address auto
+    uv run --extra distributed hypercp-deployment 7 8 --ray-address auto
 
 If the project is not synchronized and its console command has not been installed, but Ray and the required dependencies are already present in the selected environment, call the package entry point directly:
 
-    PYTHONPATH=src uv run --no-sync --extra distributed python -c 'from hypercp_prod.distributed import main; raise SystemExit(main())' 7 8 --ray-address auto
+    PYTHONPATH=src uv run --no-sync --extra distributed python -c 'from hypercp_deployment.distributed import main; raise SystemExit(main())' 7 8 --ray-address auto
 
-`--no-sync` does not install dependencies; `PYTHONPATH=src` only makes the local package importable. Sync the project when possible to install the `hypercp-prod` console command.
+`--no-sync` does not install dependencies; `PYTHONPATH=src` only makes the local package importable. Sync the project when possible to install the `hypercp-deployment` console command.
 
 The command filters already-processed raw files. Optional date limits use UTC:
 
-    uv run --extra distributed hypercp-prod 7 --start-date 2026-01-01 --end-date 2026-01-31 --ray-address auto
+    uv run --extra distributed hypercp-deployment 7 --start-date 2026-01-01 --end-date 2026-01-31 --ray-address auto
 
 `--force` removes the deployment's shared output directory before reprocessing; use it only when that deletion is intended. Ray schedules per-file work on available nodes and reuses its cached uv runtime environment. Project processing tasks are not automatically retried because they write and move shared outputs. Before processing, Ray attempts lookup-table initialization on every live node; each file task repeats the idempotent cache check in case a worker joined later.
 
-Input datasets are read from `PATH_TO_RAW/<deployment>/`. Configurations come from `PATH_TO_CFG/<deployment>/`; ancillary inputs come from `PATH_TO_ANC/<deployment>/`. Results are moved to `PATH_TO_OUT/<deployment>/`. Node-local intermediate work is stored below `PATH_TO_WK` (default `/tmp/hypercp-prod/wk`). HyperCP log files are written inside the worker's Ray working-directory package under `Logs/`; Ray worker stdout/stderr are in Ray's session logs. These worker-local logs are not a durable shared output location.
+Input datasets are read from `PATH_TO_RAW/<deployment>/`. Configurations come from `PATH_TO_CFG/<deployment>/`; ancillary inputs come from `PATH_TO_ANC/<deployment>/`. Results are moved to `PATH_TO_OUT/<deployment>/`. Node-local intermediate work is stored below `PATH_TO_WK` (default `/tmp/hypercp-deployment/wk`). HyperCP log files are written inside the worker's Ray working-directory package under `Logs/`; Ray worker stdout/stderr are in Ray's session logs. These worker-local logs are not a durable shared output location.
 
 Configuration environment variables:
 
@@ -100,7 +100,7 @@ Configuration environment variables:
 - `HYPERCP_SOURCE_DIR`: HyperCP source checkout; defaults to `<project>/hypercp`.
 - `PATH_TO_SHARED`: shared NFS root; defaults to `/mnt/shared` when mounted, otherwise `<project>/shared_data`.
 - `PATH_TO_CFG`, `PATH_TO_CAL`, `PATH_TO_RAW`, `PATH_TO_ANC`, `PATH_TO_OUT`, `PATH_TO_SUB`: deployment configurations, characterizations, raw inputs, ancillary inputs, outputs, and submitted SeaBASS files. Each defaults to its corresponding directory below `PATH_TO_SHARED`.
-- `PATH_TO_LOCAL`: node-local work root; defaults to `/tmp/hypercp-prod`.
+- `PATH_TO_LOCAL`: node-local work root; defaults to `/tmp/hypercp-deployment`.
 - `PATH_TO_WK`: node-local processing work directory; defaults to `$PATH_TO_LOCAL/wk`.
 - `PATH_TO_WHEELS`: shared wheel directory; defaults to `$PATH_TO_SHARED/wheels`.
 - `PATH_TO_LOOKUP_TABLES`: optional shared lookup-table seed directory; defaults to `$PATH_TO_SHARED/lookup_tables`.
@@ -108,11 +108,13 @@ Configuration environment variables:
 
 Relative overrides are resolved against the project root. `XDG_CACHE_HOME` controls the default cache root when `PATH_TO_LUT_CACHE` is unset.
 
+The default lookup-cache directory retains its original `hypercp-prod` name so existing node-local table downloads remain reusable after the project rename.
+
 ## Lookup-table cache
 
 HyperCP requires `Zhang_rho_db_expanded.mat`, `Z17_LUT_40.nc`, and `Z17_LUT_30.nc`. On a cache miss, workers download these resources from the NASA OceanColor URLs used by upstream HyperCP and validate the upstream MD5 checksums. The Zhang database is approximately 2.8 GB; each LUT is approximately 200 MB.
 
-The cache persists under `PATH_TO_LUT_CACHE` on each worker. A file lock prevents concurrent duplicate downloads. Data is streamed to a temporary file, checksum-verified, and atomically published; the cache manifest tracks the resource version/checksum. A verified copy in `PATH_TO_LOOKUP_TABLES` or `hypercp/Data` seeds the node cache without a network download. Ray excludes only the three large data files from the working-directory archive; HyperCP source remains packaged. To update a resource version, review the upstream checksum and update its entry in `src/hypercp_prod/resources.py`; a version mismatch will trigger validation and refresh.
+The cache persists under `PATH_TO_LUT_CACHE` on each worker. A file lock prevents concurrent duplicate downloads. Data is streamed to a temporary file, checksum-verified, and atomically published; the cache manifest tracks the resource version/checksum. A verified copy in `PATH_TO_LOOKUP_TABLES` or `hypercp/Data` seeds the node cache without a network download. Ray excludes only the three large data files from the working-directory archive; HyperCP source remains packaged. To update a resource version, review the upstream checksum and update its entry in `src/hypercp_deployment/resources.py`; a version mismatch will trigger validation and refresh.
 
 ## Tests
 

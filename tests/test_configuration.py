@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from hypercp_prod.config import load_paths
+from hypercp_deployment.config import load_paths
 
 
 class ConfigurationTests(unittest.TestCase):

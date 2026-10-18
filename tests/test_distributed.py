@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
 
-from hypercp_prod import distributed
+from hypercp_deployment import distributed
 
 
 class RayOrchestrationTests(unittest.TestCase):
@@ -14,12 +14,12 @@ class RayOrchestrationTests(unittest.TestCase):
 
         with (
             patch.object(distributed, "initialize_resources_on_available_nodes") as init_workers,
-            patch("hypercp_prod.distributed.ray.is_initialized", return_value=False),
-            patch("hypercp_prod.distributed.ray.init") as ray_init,
-            patch("hypercp_prod.distributed.ray.shutdown") as ray_shutdown,
-            patch("hypercp_prod.distributed.ray.wait", return_value=([task_ref], [])),
-            patch("hypercp_prod.distributed.ray.get") as ray_get,
-            patch.object(distributed, "tqdm", None),
+            patch("hypercp_deployment.distributed.ray.is_initialized", return_value=False),
+            patch("hypercp_deployment.distributed.ray.init") as ray_init,
+            patch("hypercp_deployment.distributed.ray.shutdown") as ray_shutdown,
+            patch("hypercp_deployment.distributed.ray.wait", return_value=([task_ref], [])),
+            patch("hypercp_deployment.distributed.ray.get") as ray_get,
+            patch("hypercp_deployment.distributed.tqdm", None),
         ):
             distributed._run_with_ray(
                 remote_function,
@@ -40,10 +40,10 @@ class RayOrchestrationTests(unittest.TestCase):
     def test_empty_batch_does_not_initialize_worker_resources():
         with (
             patch.object(distributed, "initialize_resources_on_available_nodes") as init_workers,
-            patch("hypercp_prod.distributed.ray.is_initialized", return_value=False),
-            patch("hypercp_prod.distributed.ray.init"),
-            patch("hypercp_prod.distributed.ray.shutdown"),
-            patch.object(distributed, "tqdm", None),
+            patch("hypercp_deployment.distributed.ray.is_initialized", return_value=False),
+            patch("hypercp_deployment.distributed.ray.init"),
+            patch("hypercp_deployment.distributed.ray.shutdown"),
+            patch("hypercp_deployment.distributed.tqdm", None),
         ):
             distributed._run_with_ray(Mock(), [], None, 10)
 

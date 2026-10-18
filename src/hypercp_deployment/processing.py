@@ -13,7 +13,7 @@ import tempfile
 import traceback
 from typing import Callable
 
-from hypercp_prod.config import ProjectPaths, load_paths
+from hypercp_deployment.config import ProjectPaths, load_paths
 
 logger = logging.getLogger(__name__)
 

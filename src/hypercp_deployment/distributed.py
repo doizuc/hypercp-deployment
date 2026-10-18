@@ -1,4 +1,4 @@
-"""Ray orchestration for deployment-level HyperCP processing."""
+"""Ray orchestration for hypercp-deployment processing."""
 
 from __future__ import annotations
 
@@ -15,15 +15,15 @@ try:
 except ImportError:
     tqdm = None
 
-from hypercp_prod.config import ProjectPaths, load_paths
-from hypercp_prod.processing import (
+from hypercp_deployment.config import ProjectPaths, load_paths
+from hypercp_deployment.processing import (
     FilenameConvention,
     clean_up_shared_output,
     discover_raw_files,
     is_processed,
     process_raw_file,
 )
-from hypercp_prod.resources import ensure_lookup_tables
+from hypercp_deployment.resources import ensure_lookup_tables
 
 
 logger = logging.getLogger(__name__)

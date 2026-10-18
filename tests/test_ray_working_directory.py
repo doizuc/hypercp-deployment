@@ -26,7 +26,7 @@ class RayWorkingDirectoryIgnoreTests(unittest.TestCase):
 
         for required_path in (
             "hypercp/Main.py",
-            "src/hypercp_prod/processing.py",
+            "src/hypercp_deployment/processing.py",
             "pyproject.toml",
             "uv.lock",
         ):
@@ -56,7 +56,7 @@ class RayWorkingDirectoryIgnoreTests(unittest.TestCase):
                 "pyproject.toml": "[project]\n",
                 "uv.lock": "version = 1\n",
                 "hypercp/Main.py": "def run(): return True\n",
-                "src/hypercp_prod/processing.py": "def process(): return True\n",
+                "src/hypercp_deployment/processing.py": "def process(): return True\n",
             }
             for relative_path, contents in required_files.items():
                 target = root / relative_path
@@ -102,7 +102,7 @@ class RayWorkingDirectoryIgnoreTests(unittest.TestCase):
                 get_uri_for_directory(str(root), include_gitignore=True),
             )
 
-            (root / "src/hypercp_prod/processing.py").write_text(
+            (root / "src/hypercp_deployment/processing.py").write_text(
                 "def process(): return False\n",
                 encoding="utf-8",
             )

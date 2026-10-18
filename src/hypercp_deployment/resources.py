@@ -15,7 +15,7 @@ from typing import BinaryIO, Iterator, Sequence
 from urllib.request import urlopen
 import uuid
 
-from hypercp_prod.config import ProjectPaths, load_paths
+from hypercp_deployment.config import ProjectPaths, load_paths
 
 logger = logging.getLogger(__name__)
 

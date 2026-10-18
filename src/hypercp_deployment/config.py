@@ -1,4 +1,4 @@
-"""Paths used by the HyperCP driver and its Ray workers."""
+"""Paths used by the HyperCP deployment driver and Ray workers."""
 
 from __future__ import annotations
 
@@ -67,7 +67,7 @@ def load_paths(
     local_root = _absolute_path(
         env.get(
             "PATH_TO_LOCAL",
-            Path(tempfile.gettempdir()) / "hypercp-prod",
+            Path(tempfile.gettempdir()) / "hypercp-deployment",
         ),
         relative_to=project_root,
     )

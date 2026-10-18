@@ -1,7 +1,7 @@
 """
 Test Ray + uv environment propagation across two cluster nodes.
 
-Run from an Ubuntu cluster node inside the hypercp-prod project.
+Run from an Ubuntu cluster node inside the hypercp-deployment project.
 
 Requirements:
     - Existing Ray cluster running
@@ -24,8 +24,8 @@ def probe():
     import importlib.metadata
     import j6s
     import ocdb
-    import hypercp_prod
-    from hypercp_prod.resources import LOOKUP_TABLES
+    import hypercp_deployment
+    from hypercp_deployment.resources import LOOKUP_TABLES
 
     return {
         "hostname": platform.node(),
@@ -35,11 +35,11 @@ def probe():
         "ocdb": importlib.metadata.version("ocdb"),
         "j6s_location": getattr(j6s, "__file__", None),
         "ocdb_location": getattr(ocdb, "__file__", None),
-        "hypercp_prod_location": getattr(hypercp_prod, "__file__", None),
+        "hypercp_deployment_location": getattr(hypercp_deployment, "__file__", None),
         "lookup_tables": tuple(resource.filename for resource in LOOKUP_TABLES),
         "working_dir": str(Path.cwd()),
         "hypercp_source_available": Path("hypercp/Main.py").is_file(),
-        "project_source_available": Path("src/hypercp_prod/processing.py").is_file(),
+        "project_source_available": Path("src/hypercp_deployment/processing.py").is_file(),
         "pyproject_available": Path("pyproject.toml").is_file(),
         "lockfile_available": Path("uv.lock").is_file(),
         "tests_excluded": not Path("tests").exists(),

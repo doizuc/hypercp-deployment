@@ -110,8 +110,12 @@ ocdb = {{ path = "/mnt/shared/wheels/ocdb-0.2.14-py3-none-any.whl" }}
 
         self.assertEqual(project["project"]["requires-python"], ">=3.14")
         self.assertEqual(
-            project["project"]["scripts"]["hypercp-prod"],
-            "hypercp_prod.distributed:main",
+            project["project"]["name"],
+            "hypercp-deployment",
+        )
+        self.assertEqual(
+            project["project"]["scripts"]["hypercp-deployment"],
+            "hypercp_deployment.distributed:main",
         )
         self.assertEqual(
             project["project"]["optional-dependencies"]["distributed"].count(

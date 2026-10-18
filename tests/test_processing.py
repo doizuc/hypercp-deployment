@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from hypercp_prod.config import load_paths
-from hypercp_prod.processing import (
+from hypercp_deployment.config import load_paths
+from hypercp_deployment.processing import (
     FilenameConvention,
     discover_raw_files,
     get_anc,
@@ -113,7 +113,7 @@ class ProcessingTests(unittest.TestCase):
                 (report_dir / "SAS_20261017_204000_L2_fail.pdf").write_text("report")
 
             with patch(
-                "hypercp_prod.processing._load_hypercp_command",
+                "hypercp_deployment.processing._load_hypercp_command",
                 return_value=fake_command,
             ):
                 result = process_raw_file(raw_file, paths)

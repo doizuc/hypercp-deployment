@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
-from hypercp_prod.config import load_paths
-from hypercp_prod.resources import (
+from hypercp_deployment.config import load_paths
+from hypercp_deployment.resources import (
     MANIFEST_NAME,
     LookupTable,
     LookupTableError,
@@ -42,7 +42,7 @@ class ResourceCacheTests(unittest.TestCase):
 
     def test_download_is_verified_cached_and_reused(self):
         with patch(
-            "hypercp_prod.resources.urlopen",
+            "hypercp_deployment.resources.urlopen",
             return_value=io.BytesIO(self.payload),
         ) as urlopen:
             first = ensure_lookup_tables(self.paths, (self.resource,))
@@ -74,7 +74,7 @@ class ResourceCacheTests(unittest.TestCase):
         shared_copy.parent.mkdir(parents=True)
         shared_copy.write_bytes(self.payload)
 
-        with patch("hypercp_prod.resources.urlopen") as urlopen:
+        with patch("hypercp_deployment.resources.urlopen") as urlopen:
             ensure_lookup_tables(self.paths, (self.resource,))
 
         cached_file = self.paths.node_local_lookup_cache_dir / self.resource.filename
@@ -94,7 +94,7 @@ class ResourceCacheTests(unittest.TestCase):
             time.sleep(0.05)
             return io.BytesIO(self.payload)
 
-        with patch("hypercp_prod.resources.urlopen", side_effect=download):
+        with patch("hypercp_deployment.resources.urlopen", side_effect=download):
             with ThreadPoolExecutor(max_workers=4) as executor:
                 results = list(
                     executor.map(
@@ -128,7 +128,7 @@ class ResourceCacheTests(unittest.TestCase):
                 raise OSError("simulated interrupted transfer")
 
         with patch(
-            "hypercp_prod.resources.urlopen",
+            "hypercp_deployment.resources.urlopen",
             return_value=InterruptedResponse(),
         ):
             with self.assertRaisesRegex(OSError, "interrupted"):
@@ -139,7 +139,7 @@ class ResourceCacheTests(unittest.TestCase):
         self.assertEqual(list(cache_dir.glob("*.part")), [])
 
         with patch(
-            "hypercp_prod.resources.urlopen",
+            "hypercp_deployment.resources.urlopen",
             return_value=io.BytesIO(self.payload),
         ):
             ensure_lookup_tables(self.paths, (self.resource,))
@@ -154,7 +154,7 @@ class ResourceCacheTests(unittest.TestCase):
             md5="0" * 32,
         )
         with patch(
-            "hypercp_prod.resources.urlopen",
+            "hypercp_deployment.resources.urlopen",
             return_value=io.BytesIO(self.payload),
         ):
             with self.assertRaises(LookupTableError):
@@ -178,7 +178,7 @@ class ResourceCacheTests(unittest.TestCase):
         data_file = self.paths.hypercp_source_dir / "Data" / self.resource.filename
         data_file.write_bytes(b"user data that must not be replaced")
         with patch(
-            "hypercp_prod.resources.urlopen",
+            "hypercp_deployment.resources.urlopen",
             return_value=io.BytesIO(self.payload),
         ):
             with self.assertRaisesRegex(LookupTableError, "preserving it"):
@@ -189,7 +189,7 @@ class ResourceCacheTests(unittest.TestCase):
         )
 
     def test_catalog_uses_upstream_filenames_and_md5_versions(self):
-        from hypercp_prod.resources import LOOKUP_TABLES
+        from hypercp_deployment.resources import LOOKUP_TABLES
 
         self.assertEqual(
             {
@@ -206,7 +206,7 @@ class ResourceCacheTests(unittest.TestCase):
 
 class WorkerResourceSchedulingTests(unittest.TestCase):
     def test_initializes_each_live_node_and_skips_dead_nodes(self):
-        from hypercp_prod import distributed
+        from hypercp_deployment import distributed
 
         class FakeRemoteFunction:
             def __init__(self):
@@ -232,8 +232,8 @@ class WorkerResourceSchedulingTests(unittest.TestCase):
             {"Alive": True, "NodeID": "c" * 56},
         ]
         with (
-            patch("hypercp_prod.distributed.ray.nodes", return_value=nodes),
-            patch("hypercp_prod.distributed.ray.get") as ray_get,
+            patch("hypercp_deployment.distributed.ray.nodes", return_value=nodes),
+            patch("hypercp_deployment.distributed.ray.get") as ray_get,
             patch.object(
                 distributed, "_initialize_worker_resources", fake_remote
             ),
@@ -247,9 +247,9 @@ class WorkerResourceSchedulingTests(unittest.TestCase):
         ray_get.assert_called_once_with(["a" * 56, "c" * 56])
 
     def test_fails_explicitly_when_no_ray_nodes_are_alive(self):
-        from hypercp_prod import distributed
+        from hypercp_deployment import distributed
 
-        with patch("hypercp_prod.distributed.ray.nodes", return_value=[]):
+        with patch("hypercp_deployment.distributed.ray.nodes", return_value=[]):
             with self.assertRaisesRegex(RuntimeError, "No live Ray nodes"):
                 distributed.initialize_resources_on_available_nodes()
 
