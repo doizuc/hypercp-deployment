@@ -13,6 +13,7 @@ import argparse
 import os
 import platform
 import sys
+from pathlib import Path
 
 import ray
 from ray.util.scheduling_strategies import NodeAffinitySchedulingStrategy
@@ -23,6 +24,8 @@ def probe():
     import importlib.metadata
     import j6s
     import ocdb
+    import hypercp_prod
+    from hypercp_prod.resources import LOOKUP_TABLES
 
     return {
         "hostname": platform.node(),
@@ -32,6 +35,15 @@ def probe():
         "ocdb": importlib.metadata.version("ocdb"),
         "j6s_location": getattr(j6s, "__file__", None),
         "ocdb_location": getattr(ocdb, "__file__", None),
+        "hypercp_prod_location": getattr(hypercp_prod, "__file__", None),
+        "lookup_tables": tuple(resource.filename for resource in LOOKUP_TABLES),
+        "working_dir": str(Path.cwd()),
+        "hypercp_source_available": Path("hypercp/Main.py").is_file(),
+        "project_source_available": Path("src/hypercp_prod/processing.py").is_file(),
+        "pyproject_available": Path("pyproject.toml").is_file(),
+        "lockfile_available": Path("uv.lock").is_file(),
+        "tests_excluded": not Path("tests").exists(),
+        "wheel_tools_excluded": not Path("conda_to_wheel").exists(),
         "uv_active": bool(os.environ.get("VIRTUAL_ENV")),
     }
 
@@ -65,7 +77,23 @@ def main():
         for n in nodes[:2]
     ]
 
-    for result in ray.get(tasks):
+    results = ray.get(tasks)
+    if len({result["hostname"] for result in results}) != len(results):
+        raise RuntimeError("Ray probes did not execute on distinct hosts")
+
+    for result in results:
+        if not result["uv_active"]:
+            raise RuntimeError(f"Ray worker did not activate a uv environment: {result}")
+        for key in (
+            "pyproject_available",
+            "lockfile_available",
+            "hypercp_source_available",
+            "project_source_available",
+            "tests_excluded",
+            "wheel_tools_excluded",
+        ):
+            if not result[key]:
+                raise RuntimeError(f"Ray working-directory check failed: {result}")
         print(result, flush=True)
 
     print("PASS: imports succeeded on two distinct nodes")

@@ -1,9 +1,14 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
 [project]
 name = "hypercp-prod"
 version = "0.1.0"
 description = "Converted from hypercp environment.yml"
 requires-python = ">=3.14"
 dependencies = [
+    # BEGIN HYPERCP DEPENDENCIES
     "pyqt5",
     "requests",
     "tqdm",
@@ -25,22 +30,34 @@ dependencies = [
     "punpy",
     "fpdf2",
     "lmfit",
+    # END HYPERCP DEPENDENCIES
     "ocdb==0.2.14",
     "j6s==1.0.2",
 ]
+
+[project.scripts]
+hypercp-prod = "hypercp_prod.distributed:main"
 
 [project.optional-dependencies]
 distributed = [
     "ray[default]==2.59.0",
 ]
+maintenance = [
+    "pyyaml>=6",
+]
 
 [tool.uv]
 managed = true
 
-#[tool.uv.sources]
-#ocdb = { path = "wheels/ocdb-0.2.14-py3-none-any.whl" }
-#j6s = { path = "wheels/j6s-1.0.2-py3-none-macosx_11_0_arm64.whl" }
+[tool.hatch.build.targets.wheel]
+packages = ["src/hypercp_prod"]
 
 [tool.uv.sources]
-ocdb = { path = "/mnt/shared/wheels/ocdb-0.2.14-py3-none-any.whl" }
-j6s = { path = "/mnt/shared/wheels/j6s-1.0.2-py3-none-linux_x86_64.whl" }
+ocdb = [
+    { path = "/mnt/shared/wheels/ocdb-0.2.14-py3-none-any.whl", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
+    { path = "wheels/ocdb-0.2.14-py3-none-any.whl", marker = "sys_platform == 'darwin' and platform_machine == 'arm64'" },
+]
+j6s = [
+    { path = "/mnt/shared/wheels/j6s-1.0.2-py3-none-linux_x86_64.whl", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
+    { path = "wheels/j6s-1.0.2-py3-none-macosx_11_0_arm64.whl", marker = "sys_platform == 'darwin' and platform_machine == 'arm64'" },
+]

@@ -21,3 +21,8 @@ htmlcov/
 
 # Local datasets
 datasets/
+
+# Large HyperCP lookup tables are supplied from the node-local cache.
+hypercp/Data/Zhang_rho_db_expanded.mat
+hypercp/Data/Z17_LUT_30.nc
+hypercp/Data/Z17_LUT_40.nc

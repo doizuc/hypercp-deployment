@@ -1,0 +1,4 @@
+[submodule "hypercp"]
+	path = hypercp
+	url = https://github.com/nasa/hypercp.git
+	branch = dev
