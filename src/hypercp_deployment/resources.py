@@ -153,9 +153,9 @@ def ensure_luts(paths: ProjectPaths | None = None) -> None:
                     raise RuntimeError(f"Invalid local LUT after copying: {lut.filename}")
 
 
-def ensure_config_cals(paths: ProjectPaths | None = None) -> None:
+def ensure_config(paths: ProjectPaths | None = None) -> None:
     paths = paths or load_paths()
-    # Ensure the configuration file is present in the source data directory
+    # Ensure the calibrations are present in the source data directory
     src_cfg_path = paths.src_cfg_dir / paths.cfg_file.stem
     src_cfg_path.mkdir(parents=True, exist_ok=True)
     for f in paths.cal_files:
@@ -163,6 +163,13 @@ def ensure_config_cals(paths: ProjectPaths | None = None) -> None:
         with _cache_lock(src_cfg_path / f".{f.name}.lock"):
             if not src_cal_file.exists() or sha256_file(src_cal_file) != sha256_file(f):
                 safe_copy2(f, src_cal_file)
+    # Ensure the configuration and seabass header files are present in the source data directory
+    for f in (paths.cfg_file, paths.cfg_file.with_suffix('.hdr')):
+        src_cfg_file = paths.src_cfg_dir / f.name
+        with _cache_lock(src_cfg_file.parent / f".{f.name}.lock"):
+            if not src_cfg_file.exists() or sha256_file(src_cfg_file) != sha256_file(f):
+                safe_copy2(f, src_cfg_file)
+
 
 
 def ensure_fid_rad_db(paths: ProjectPaths | None = None) -> None:

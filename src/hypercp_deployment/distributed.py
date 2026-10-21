@@ -19,7 +19,7 @@ from hypercp_deployment.processing import (
     is_processed,
     process_raw_file,
 )
-from hypercp_deployment.resources import ensure_luts, ensure_config_cals, ensure_fid_rad_db
+from hypercp_deployment.resources import ensure_luts, ensure_config, ensure_fid_rad_db
 
 
 logger = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
 def _initialize_worker_resources(paths: ProjectPaths, force: bool = False) -> None:
     # Will ensure data is in the hypercp source code directory, either shared or local depending on how the ray process is started.
     ensure_luts(paths)
-    ensure_config_cals(paths)
+    ensure_config(paths)
     ensure_fid_rad_db(paths)
     if force:
         clean_up_shared_output(paths)
