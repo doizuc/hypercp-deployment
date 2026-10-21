@@ -58,7 +58,7 @@ def download_lut(destination, url, expected_hash):
             size = response.headers.get("Content-Length")
             size = int(size) if size and size.isdecimal() else None
 
-            with NamedTemporaryFile(dir=destination.parent, delete=False) as tmp:
+            with NamedTemporaryFile(suffix='.tmp', dir=destination.parent, delete=False) as tmp:
                 temporary_path = Path(tmp.name)
 
                 with tqdm(total=size or None, unit="B", unit_scale=True,
@@ -118,7 +118,7 @@ def safe_copy2(src: Path, dst: Path) -> None:
     """
     dst.parent.mkdir(parents=True, exist_ok=True)
 
-    with tempfile.NamedTemporaryFile(dir=dst.parent, delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(suffix='.tmp', dir=dst.parent, delete=False) as tmp:
         tmp_path = Path(tmp.name)
 
     try:
