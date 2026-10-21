@@ -6,6 +6,8 @@ from typing import Mapping, Iterable
 
 src_root = Path(__file__).absolute().parents[2]
 
+if src_root.is_relative_to("/mnt/data"):
+    src_root = Path("/mnt/shared") / src_root.relative_to("/mnt/data")
 
 @dataclass(frozen=True)
 class ProjectPaths:
