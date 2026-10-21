@@ -174,7 +174,7 @@ def process_raw_file(raw_file: Path, paths: ProjectPaths | None = None) -> str:
         return "Failed to uncompress raw file"
     ancillary_file = get_anc(filename, paths)
     try:
-        Command(paths.cfg_file, "RAW", uncompressed_file, paths.local_wk_dir,
+        Command(str(paths.cfg_file), "RAW", str(uncompressed_file), str(paths.local_wk_dir),
                 "L1A", ancillary_file, processMultiLevel=True)
     except Exception as error:
         logger.critical(f"Error processing {filename.raw_filename}:{error}")

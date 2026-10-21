@@ -48,12 +48,16 @@ def initialize_resources_on_available_nodes(paths: ProjectPaths | None = None, f
         for node in nodes
     ]
     ray.get(tasks)
+    logger.info("Resource initialization completed on all live Ray nodes.")
 
 
 @ray.remote(max_retries=0)
 def _process_raw_file(raw_file: Path, paths: ProjectPaths) -> str:
     # If node joins through the processing should ensure resources are available (however, it slows the process)
     # _initialize_worker_resources.remote(paths, False)
+    # Force HyperCP PACKAGE_DIR (to avoid /mnt/data instead of /mnt/shared) for the nodes
+    import hypercp.Source
+    hypercp.Source.PACKAGE_DIR = paths.src_data_dir.parent
     return process_raw_file(raw_file, paths)
 
 

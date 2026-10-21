@@ -34,5 +34,10 @@ paths = ProjectPaths(
 
 
 if __name__ == "__main__":
-    address = 'auto'
-    process_deployment(paths, force=False, ray_address=address)
+    ray_address = 'auto'
+    ray_init = {'runtime_env': {
+        "env_vars": {
+            "PYTHONPATH": "/mnt/shared/projects/hypercp-deployment/src:/mnt/shared/projects/hypercp-deployment",
+        },
+    }}
+    process_deployment(paths, force=False, ray_address=ray_address, ray_init_kwargs=ray_init)
