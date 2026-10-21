@@ -1,20 +1,13 @@
-"""Verified, node-local caching for HyperCP's Zhang lookup tables."""
-
-from __future__ import annotations
-
 from contextlib import contextmanager
 from dataclasses import dataclass
 import fcntl
 import hashlib
-import json
 import logging
 import os
 from pathlib import Path
 import shutil
 import tempfile
-from typing import BinaryIO, Iterator, Sequence
-from urllib.request import urlopen
-import uuid
+from typing import Iterator
 from tempfile import NamedTemporaryFile
 
 import requests
@@ -113,7 +106,7 @@ def _cache_lock(lock_path: Path) -> Iterator[None]:
     def _restricted_opener(path, flags):
         return os.open(path, flags, 0o600)
 
-    with lock_path.open("a+b", opener=_restricted_opener) as lock:
+    with open(lock_path, "a+b", opener=_restricted_opener) as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
 
@@ -135,7 +128,7 @@ def safe_copy2(src: Path, dst: Path) -> None:
         tmp_path.unlink(missing_ok=True)
 
 
-def ensure_luts(paths: ProjectPaths | None = None, local_src: bool = False) -> dict[str, Path]:
+def ensure_luts(paths: ProjectPaths | None = None) -> None:
     paths = paths or load_paths()
     # Detect if the source code is local or shared
     local_src = paths.src_data_dir == paths.shared_src_data_dir
@@ -164,7 +157,7 @@ def ensure_config_cals(paths: ProjectPaths | None = None) -> None:
     for f in paths.cal_files:
         src_cal_file = src_cfg_path / f.name
         with _cache_lock(src_cfg_path / f".{f.name}.lock"):
-            if not (src_cal_file).exists() or sha256_file(src_cal_file) != sha256_file(f):
+            if not src_cal_file.exists() or sha256_file(src_cal_file) != sha256_file(f):
                 safe_copy2(f, src_cal_file)
 
 
@@ -185,5 +178,5 @@ def ensure_fid_rad_db(paths: ProjectPaths | None = None) -> None:
         src_fid_rad_file = src_fid_rad_db_dir / manufacturer_dir / f.name
         src_fid_rad_db_dir.parent.mkdir(parents=True, exist_ok=True)
         with _cache_lock(src_fid_rad_file.parent / f".{f.name}.lock"):
-            if not (src_fid_rad_file).exists() or sha256_file(src_fid_rad_file) != sha256_file(f):
+            if not src_fid_rad_file.exists() or sha256_file(src_fid_rad_file) != sha256_file(f):
                 safe_copy2(f, src_fid_rad_file)
