@@ -9,7 +9,7 @@ site = 'Socheongcho'
 
 dataset_root = Path('/mnt/shared/datasets/vdiup.ess/')
 local_root = Path("~").expanduser() / 'hypercp.data'
-char_dir = dataset_root / 'cals'
+char_dir = dataset_root / 'SAM8832'
 paths = ProjectPaths(
     cfg_file=dataset_root / 'cfg' / f'{deployment_id}_{site}_D01.cfg',
     fid_rad_db_files=(

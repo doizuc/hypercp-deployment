@@ -130,23 +130,27 @@ def safe_copy2(src: Path, dst: Path) -> None:
 
 def ensure_luts(paths: ProjectPaths | None = None) -> None:
     paths = paths or load_paths()
-    # Detect if the source code is local or shared
-    local_src = paths.src_data_dir == paths.shared_src_data_dir
-    # Lock to prevent multiple workers from downloading/copying the same LUT simultaneously
-    with (_cache_lock(paths.src_data_dir / f".lut.lock")):
-        for lut in LOOKUP_TABLES:
-            lut_path = paths.src_data_dir / lut.filename
-            if not lut_path.exists() or md5_file(lut_path) != lut.md5:
-                if local_src:  # Local source (e.g., node-local storage)
-                    # Check if the LUT exists in the shared source and has the correct MD5
-                    shared_lut_path = paths.shared_src_data_dir / lut.filename
-                    with _cache_lock(paths.shared_src_data_dir / f".{lut.filename}.lock"):
-                        if not shared_lut_path.exists() or md5_file(shared_lut_path) != lut.md5:
-                            download_lut(shared_lut_path, lut.url, lut.md5)
-                        # Copy LUT from shared source to local source (through temporary file to avoid reads of partial writes)
-                        safe_copy2(shared_lut_path, lut_path)
-                else:  # Shared source (e.g., NFS shared storage)
-                    download_lut(paths.src_data_dir / lut.filename, lut.url, lut.md5)
+    # Detect whether the local and shared source code directories are the same
+    shared_src = paths.src_data_dir.absolute() == paths.shared_src_data_dir.absolute()
+    for lut in LOOKUP_TABLES:
+        local_lut_path = paths.src_data_dir / lut.filename
+        shared_lut_path = paths.shared_src_data_dir / lut.filename
+
+        with _cache_lock(local_lut_path.parent / f".{lut.filename}.local.lock"):
+            if local_lut_path.exists() and md5_file(local_lut_path) == lut.md5:
+                continue
+
+            # Download to shared storage only if needed.
+            with _cache_lock(paths.shared_src_data_dir / f".{lut.filename}.lock"):
+                if not shared_lut_path.exists() or md5_file(shared_lut_path) != lut.md5:
+                    if not download_lut(shared_lut_path, lut.url, lut.md5):
+                        raise RuntimeError(f"Failed to download LUT: {lut.filename}")
+
+            # Copy the shared LUT to this node's local source directory
+            if not shared_src:
+                safe_copy2(shared_lut_path, local_lut_path)
+                if md5_file(local_lut_path) != lut.md5:
+                    raise RuntimeError(f"Invalid local LUT after copying: {lut.filename}")
 
 
 def ensure_config_cals(paths: ProjectPaths | None = None) -> None:
