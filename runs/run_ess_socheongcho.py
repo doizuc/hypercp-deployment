@@ -11,7 +11,7 @@ dataset_root = Path('/mnt/shared/datasets/vdiup.ess/')
 local_root = Path("~").expanduser() / 'hypercp.data'
 char_dir = dataset_root / 'cals' /'SAM8832'
 paths = ProjectPaths(
-    cfg_file=dataset_root / 'cfg' / f'{deployment_id}_{site}_D01.cfg',
+    cfg_file=dataset_root / 'cfg' / f'VDIUP_ESS_{site}_D01.cfg',
     fid_rad_db_files=(
         char_dir / 'calibration' / '20241030T101808Z' / 'CP_SAM_8832_RADCAL_20241030101808.txt',
         char_dir / 'angular_response' / '20241108T092528Z' / 'CP_SAM_8832_ANGULAR_20241108092528.txt',

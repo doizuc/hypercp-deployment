@@ -93,9 +93,11 @@ def process_deployment(paths: ProjectPaths | None = None, force: bool = False,
             pending.append(_process_raw_file.remote(raw_file, paths))
             if max_in_flight and len(pending) >= max_in_flight:
                 done, pending = ray.wait(pending, num_returns=1)
-                ray.get(done[0])
+                result = ray.get(done[0])
                 if progress:
                     progress.update(1)
+                if result != "Success":
+                    logger.info(f"Processed {result}")
         while pending:
             done, pending = ray.wait(pending, num_returns=1)
             ray.get(done[0])
