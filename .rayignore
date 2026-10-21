@@ -23,4 +23,4 @@ datasets/
 hypercp/Data/Zhang_rho_db_expanded.mat
 hypercp/Data/Z17_LUT_30.nc
 hypercp/Data/Z17_LUT_40.nc
-hypercp/Data/tmp*
+hypercp/Data/Sample_data/
