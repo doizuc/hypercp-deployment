@@ -82,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--output-dir",
         type=Path,
-        default=load_paths().shared_wheels_dir,
+        default='wheels',
         help="Wheel output directory (default: configured shared wheel directory).",
     )
     parser.add_argument(

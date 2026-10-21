@@ -1,33 +1,30 @@
-"""Paths used by the HyperCP deployment driver and Ray workers."""
-
-from __future__ import annotations
-
 import os
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
+from typing import Mapping, Iterable
 
 
-project_dir = "hypercp-deployment"
+src_root = Path(__file__).resolve().parents[2]
 
 
 @dataclass(frozen=True)
 class ProjectPaths:
-    project_source_dir: Path
-    hypercp_source_dir: Path
-    shared_root: Path
-    configuration_dir: Path
-    characterization_dir: Path
-    raw_data_dir: Path
-    ancillary_data_dir: Path
-    output_data_dir: Path
-    submitted_data_dir: Path
-    shared_wheels_dir: Path
-    shared_lookup_table_dir: Path
-    node_local_root: Path
-    node_local_work_dir: Path
-    node_local_lookup_cache_dir: Path
+    # Shared paths (e.g., on NFS) that are accessible to all nodes in the cluster
+    cfg_file: Path  # HyperCP Configuration file (.cfg)
+    fid_rad_db_files: Iterable[Path]  # HyperCP Characterization directory (RADCAL, ANGULAR, POLAR, STRAY, and THERMAL; LINEAR is optional)
+    cal_files: Iterable[Path]  # HyperCP Calibration directory (SAM_*.ini, Back_SAM_*.dat, Cal_SAM_*.dat)
+    anc_dir: Path  # Path to ancillary data directory (e.g., wind, aot...)
+    raw_dir: Path  # Path to raw data directory (e.g., .zip, .gz, .tar.gz)
+    out_dir: Path  # Path to HyperCP output data directory (e.g., L1B, L2, SeaBASS)
+    sub_dir: Path  # Path to submitted data directory (e.g., L1B, L2, SeaBASS)
+    # Local paths (e.g., on node-local storage) that are accessible only to the node
+    local_wk_dir: Path  # Path to node-local working directory (e.g., HyperCP output)
+    # Path to shared source code
+    shared_src_data_dir: Path = Path('/mnt/shared/projects/hypercp-deployment/hypercp/Data')
+    # Resources paths, within source code being executed (local or shared)
+    src_data_dir: Path = src_root / 'hypercp' / 'Data'
+    src_fid_rad_db_dir: Path = src_root / 'hypercp' / 'Data' / 'FidRadDB'  # / TriOS, / SeaBird, or /DALEC
+    src_cfg_dir: Path = src_root / 'hypercp' / 'Config'
 
 
 def _absolute_path(value: str | Path, relative_to: Path | None = None) -> Path:
@@ -37,61 +34,41 @@ def _absolute_path(value: str | Path, relative_to: Path | None = None) -> Path:
     return path.resolve()
 
 
-def load_paths(
-    environ: Mapping[str, str] | None = None,
-    project_source_dir: Path | None = None,
-) -> ProjectPaths:
-    env = os.environ if environ is None else environ
-    if project_source_dir is None:
-        configured_project = env.get("HYPERCP_PROJECT_DIR")
-        if configured_project:
-            project_root = _absolute_path(configured_project)
-        else:
-            project_root = Path(__file__).resolve().parents[2]
-            if not (project_root / "pyproject.toml").is_file():
-                working_dir = Path.cwd().resolve()
-                if (working_dir / "pyproject.toml").is_file():
-                    project_root = working_dir
-    else:
-        project_root = _absolute_path(project_source_dir)
+def load_paths(environment: Mapping[str, str] | None = None) -> ProjectPaths:
+    env = os.environ if environment is None else environment
 
-    hypercp_source = _absolute_path(
-        env.get("HYPERCP_SOURCE_DIR", project_root / "hypercp"),
-        relative_to=project_root,
-    )
+    deployment_name = env.get("HYPERCP_DEPLOYMENT_NAME", None)
+
     configured_shared_root = env.get("PATH_TO_SHARED")
     if configured_shared_root:
-        shared_root = _absolute_path(configured_shared_root, relative_to=project_root)
-    elif Path(f"/mnt/shared/datasets/{project_dir}").is_dir():
-        shared_root = Path(f"/mnt/shared/datasets/{project_dir}")
+        shared_root = _absolute_path(configured_shared_root)
+    elif Path(f"/mnt/shared/datasets/{deployment_name}").is_dir():
+        shared_root = Path(f"/mnt/shared/datasets/{deployment_name}")
     else:
-        shared_root = project_root / "shared_data"
+        shared_root = src_root / "shared_data"
 
-    local_root = _absolute_path(
-        env.get("PATH_TO_LOCAL", Path(tempfile.gettempdir()) / project_dir),
-        relative_to=project_root,
-    )
-    cache_home = _absolute_path(
-        env.get("XDG_CACHE_HOME", Path.home() / f"{project_dir}.cache"),
-        relative_to=project_root,
-    )
+    configured_shared_src_root = env.get("PATH_TO_SHARED_SRC")
+    if configured_shared_src_root:
+        shared_src_root = _absolute_path(configured_shared_src_root)
+    elif Path("/mnt/shared/projects/hypercp-deployment/").is_dir():
+        shared_src_root = Path("/mnt/shared/projects/hypercp-deployment/")
+    else:
+        shared_src_root = src_root
 
-    def configured_path(name: str, default: Path) -> Path:
-        return _absolute_path(env.get(name, default), relative_to=project_root)
+    local_root = _absolute_path("~") / 'hypercp.data'
 
     return ProjectPaths(
-        project_source_dir=project_root,
-        hypercp_source_dir=hypercp_source,
-        shared_root=shared_root,
-        configuration_dir=configured_path("PATH_TO_CFG", shared_root / "configurations"),
-        characterization_dir=configured_path("PATH_TO_CAL", shared_root / "characterizations"),
-        raw_data_dir=configured_path("PATH_TO_RAW", shared_root / "raw"),
-        ancillary_data_dir=configured_path("PATH_TO_ANC", shared_root / "ancillaries"),
-        output_data_dir=configured_path("PATH_TO_OUT", shared_root / "hypercp_out"),
-        submitted_data_dir=configured_path("PATH_TO_SUB", shared_root / "submitted"),
-        shared_wheels_dir=configured_path("PATH_TO_WHEELS", shared_root / "wheels"),
-        shared_lookup_table_dir=configured_path("PATH_TO_LOOKUP_TABLES", shared_root / "lookup_tables"),
-        node_local_root=local_root,
-        node_local_work_dir=configured_path("PATH_TO_WK", local_root / "wk"),
-        node_local_lookup_cache_dir=configured_path("PATH_TO_LUT_CACHE", cache_home / project_dir / "lookup_tables"),
+        cfg_file=_absolute_path(env.get("HYPERCP_CFG_FILE", shared_root / "configurations" / "default.cfg")),
+        fid_rad_db_files=_absolute_path(env.get("HYPERCP_FID_RAD_DB_FILES", shared_root / "characterizations")).iterdir(),
+        cal_files=_absolute_path(env.get("HYPERCP_CAL_FILES", shared_root / "calibrations")).iterdir(),
+        anc_dir=_absolute_path(env.get("HYPERCP_ANC_DIR", shared_root / "ancillaries")),
+        raw_dir=_absolute_path(env.get("HYPERCP_RAW_DIR", shared_root / "raw")),
+        out_dir=_absolute_path(env.get("HYPERCP_OUT_DIR", shared_root / "hypercp.out")),
+        sub_dir=_absolute_path(env.get("HYPERCP_SUB_DIR", shared_root / "submitted")),
+        local_wk_dir=_absolute_path(env.get("HYPERCP_LOCAL_WK_DIR", local_root / "wk")),
+        shared_src_data_dir=_absolute_path(env.get("HYPERCP_SHARED_SRC_DATA_DIR", shared_src_root / "hypercp" / "Data")),
+        src_data_dir=_absolute_path(env.get("HYPERCP_SRC_DATA_DIR", src_root / "hypercp" / "Data")),
+        src_fid_rad_db_dir=_absolute_path(env.get("HYPERCP_SRC_FID_RAD_DB_DIR", src_root / "hypercp" / "Data" / "FidRadDB")),
+        src_cfg_dir=_absolute_path(env.get("HYPERCP_SRC_CFG_DIR", src_root / "hypercp" / "Config")),
     )
+
