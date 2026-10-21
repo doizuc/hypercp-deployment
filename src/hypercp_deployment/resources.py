@@ -138,7 +138,7 @@ def safe_copy2(src: Path, dst: Path) -> None:
 def ensure_luts(paths: ProjectPaths | None = None, local_src: bool = False) -> dict[str, Path]:
     paths = paths or load_paths()
     # Detect if the source code is local or shared
-    local_src = paths.src_data_dir == paths.sahred_src_data_dir
+    local_src = paths.src_data_dir == paths.shared_src_data_dir
     # Lock to prevent multiple workers from downloading/copying the same LUT simultaneously
     with (_cache_lock(paths.src_data_dir / f".lut.lock")):
         for lut in LOOKUP_TABLES:
