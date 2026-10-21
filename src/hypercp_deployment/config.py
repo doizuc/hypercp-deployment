@@ -1,5 +1,5 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping, Iterable
 
@@ -22,9 +22,9 @@ class ProjectPaths:
     # Path to shared source code
     shared_src_data_dir: Path = Path('/mnt/shared/projects/hypercp-deployment/hypercp/Data')
     # Resources paths, within source code being executed (local or shared)
-    src_data_dir: Path = src_root / 'hypercp' / 'Data'
-    src_fid_rad_db_dir: Path = src_root / 'hypercp' / 'Data' / 'FidRadDB'  # / TriOS, / SeaBird, or /DALEC
-    src_cfg_dir: Path = src_root / 'hypercp' / 'Config'
+    src_data_dir: Path = field(default_factory=lambda: src_root / 'hypercp' / 'Data')
+    src_fid_rad_db_dir: Path = field(default_factory=lambda: src_root / 'hypercp' / 'Data' / 'FidRadDB')  # / TriOS, / SeaBird, or /DALEC
+    src_cfg_dir: Path = field(default_factory=lambda: src_root / 'hypercp' / 'Config')
 
 
 def _absolute_path(value: str | Path, relative_to: Path | None = None) -> Path:
