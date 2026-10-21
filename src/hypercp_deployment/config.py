@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Mapping, Iterable
 
 
-src_root = Path(__file__).resolve().parents[2]
+src_root = Path(__file__).absolute().parents[2]
 
 
 @dataclass(frozen=True)
@@ -31,7 +31,7 @@ def _absolute_path(value: str | Path, relative_to: Path | None = None) -> Path:
     path = Path(value).expanduser()
     if not path.is_absolute() and relative_to is not None:
         path = relative_to / path
-    return path.resolve()
+    return path.absolute()
 
 
 def load_paths(environment: Mapping[str, str] | None = None) -> ProjectPaths:

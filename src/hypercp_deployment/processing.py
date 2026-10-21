@@ -7,7 +7,7 @@ import sys
 import tempfile
 import traceback
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "hypercp"))  # Required by HyperCP to find its modules.
+sys.path.insert(0, str(Path(__file__).absolute().parents[2] / "hypercp"))  # Required by HyperCP to find its modules.
 
 from hypercp.Main import Command
 from hypercp_deployment.config import ProjectPaths, load_paths
@@ -20,7 +20,7 @@ class FilenameConvention:
     RAW_UNCOMPRESSED_EXT = ".mlb"
 
     def __init__(self, raw_filename: Path):
-        self._raw_file = Path(raw_filename).resolve()
+        self._raw_file = Path(raw_filename).absolute()
         if not self._raw_file.name.endswith(self.RAW_COMPRESSED_EXT):
             raise ValueError(
                 f"Expected a {self.RAW_COMPRESSED_EXT} file: {self._raw_file}"
