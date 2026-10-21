@@ -33,15 +33,13 @@ dependencies = [
     # END HYPERCP DEPENDENCIES
     "ocdb==0.2.14",
     "j6s==1.0.2",
+    "ray[default]==2.59.0",
 ]
 
 [project.scripts]
 hypercp-deployment = "hypercp_deployment.distributed:main"
 
 [project.optional-dependencies]
-distributed = [
-    "ray[default]==2.59.0",
-]
 maintenance = [
     "pyyaml>=6",
 ]

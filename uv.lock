@@ -588,6 +588,7 @@ dependencies = [
     { name = "pysolar", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
     { name = "pyspectral", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
     { name = "pytz", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
+    { name = "ray", extra = ["default"], marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
     { name = "requests", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
     { name = "scipy", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
     { name = "tables", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
@@ -596,9 +597,6 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-distributed = [
-    { name = "ray", extra = ["default"], marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
-]
 maintenance = [
     { name = "pyyaml", marker = "(platform_machine == 'arm64' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and sys_platform == 'linux')" },
 ]
@@ -626,14 +624,14 @@ requires-dist = [
     { name = "pyspectral" },
     { name = "pytz" },
     { name = "pyyaml", marker = "extra == 'maintenance'", specifier = ">=6" },
-    { name = "ray", extras = ["default"], marker = "extra == 'distributed'", specifier = "==2.59.0" },
+    { name = "ray", extras = ["default"], specifier = "==2.59.0" },
     { name = "requests" },
     { name = "scipy" },
     { name = "tables" },
     { name = "tqdm" },
     { name = "xarray" },
 ]
-provides-extras = ["distributed", "maintenance"]
+provides-extras = ["maintenance"]
 
 [[package]]
 name = "hyperframe"

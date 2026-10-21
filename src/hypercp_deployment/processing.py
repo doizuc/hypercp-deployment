@@ -3,8 +3,11 @@ import lzma
 import logging
 from pathlib import Path
 import shutil
+import sys
 import tempfile
 import traceback
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "hypercp"))  # Required by HyperCP to find its modules.
 
 from hypercp.Main import Command
 from hypercp_deployment.config import ProjectPaths, load_paths
