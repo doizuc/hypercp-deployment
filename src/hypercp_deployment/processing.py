@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import lzma
 import logging
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -174,6 +175,8 @@ def process_raw_file(raw_file: Path, paths: ProjectPaths | None = None) -> str:
         return "Failed to uncompress raw file"
     ancillary_file = get_anc(filename, paths)
     try:
+        os.environ['HYPERINSPACE_CMD'] = 'TRUE'
+        # os.chdir(paths.src_data_dir.parent)  # Need to switch to root as path in Config files are relative
         Command(str(paths.cfg_file), "RAW", str(uncompressed_file), str(paths.local_wk_dir),
                 "L1A", ancillary_file, processMultiLevel=True)
     except Exception as error:
