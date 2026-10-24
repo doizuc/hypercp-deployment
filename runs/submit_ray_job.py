@@ -1,0 +1,45 @@
+from ray.job_submission import JobSubmissionClient, JobStatus
+import time
+
+# 1. Connect to the Ray Dashboard HTTP endpoint on the head node
+client = JobSubmissionClient("http://dr-e887fc35b8f7e1b9.ums.maine.edu:8265")
+
+# 2. Submit job using uv run as the entrypoint
+job_id = client.submit_job(
+    # Command executed on the head node inside the uploaded working directory
+    entrypoint="uv run runs/run_ess_socheongcho.py",
+    runtime_env={
+        # Path to local directory containing main.py, pyproject.toml, and uv.lock
+        "working_dir": "../",
+        "env_vars": {"MY_ENV_VAR": "production"},
+    }
+)
+print(f"Submitted Job ID: {job_id}")
+
+# 3. Stream remote logs until job completes
+try:
+    printed_length = 0
+    while True:
+        status = client.get_job_status(job_id)
+        logs = client.get_job_logs(job_id)
+
+        # Print only the newly added log text
+        if len(logs) > printed_length:
+            print(logs[printed_length:], end="", flush=True)
+            printed_length = len(logs)
+
+        # Exit when the job completes
+        if status in {JobStatus.SUCCEEDED, JobStatus.FAILED, JobStatus.STOPPED}:
+            break
+
+        time.sleep(1)
+
+    print(f"\nJob completed with status: {status}")
+
+except KeyboardInterrupt:
+    # Cancel all jobs (if needed)
+    for job in client.list_jobs():
+        if job.status.is_terminal():
+            continue
+        print(f"Stopping job {job.submission_id}, {job.status}")
+        client.stop_job(job.submission_id)

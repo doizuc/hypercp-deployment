@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 import logging
 from pathlib import Path
 from typing import Any
+from platform import node
 
 import ray
 from ray.util.scheduling_strategies import NodeAffinitySchedulingStrategy
@@ -11,7 +12,7 @@ try:
 except ImportError:
     tqdm = None
 
-from hypercp_deployment.config import ProjectPaths, load_paths
+from hypercp_deployment.config import ProjectPaths, HypercpSourcePaths, load_paths
 from hypercp_deployment.processing import (
     FilenameConvention,
     clean_up_shared_output,
@@ -26,25 +27,29 @@ logger = logging.getLogger(__name__)
 
 
 @ray.remote(max_retries=0, num_cpus=0)
-def _initialize_worker_resources(paths: ProjectPaths, force: bool = False) -> None:
-    # Will ensure data is in the hypercp source code directory, either shared or local depending on how the ray process is started.
-    ensure_luts(paths)
-    ensure_config(paths)
-    ensure_fid_rad_db(paths)
+def _initialize_worker_resources(paths: ProjectPaths, force: bool = False, driver_node_id: str = None) -> None:
+    logger.debug(f"{node()}[{ray.get_runtime_context().get_node_id()}]: Initializing resources on node")
+    # Get path to HyperCP source code on node
+    node_id = ray.get_runtime_context().get_node_id()
+    hcp_src_paths = HypercpSourcePaths()
+    # Ensure that the HyperCP source code directory has the required LUTs, configuration files, and FidRadDB files.
+    ensure_luts(paths, hcp_src_paths, same_node=node_id == driver_node_id)
+    ensure_config(paths, hcp_src_paths)
+    ensure_fid_rad_db(paths, hcp_src_paths)
     if force:
         clean_up_shared_output(paths)
 
 
-def initialize_resources_on_available_nodes(paths: ProjectPaths | None = None, force: bool = False) -> None:
-    paths = paths or load_paths()
+def initialize_resources_on_available_nodes(paths: ProjectPaths, force: bool = False) -> None:
     nodes = [node for node in ray.nodes() if node.get("Alive") and node.get("NodeID")]
     if not nodes:
         raise RuntimeError("No live Ray nodes are available to initialize resources.")
     logger.info(f"Initializing resources on {len(nodes)} live Ray nodes.")
+    driver_node_id = ray.get_runtime_context().get_node_id()
     tasks = [
         _initialize_worker_resources.options(
             scheduling_strategy=NodeAffinitySchedulingStrategy(node_id=node["NodeID"], soft=False)
-        ).remote(paths, force)
+        ).remote(paths, force, driver_node_id)
         for node in nodes
     ]
     ray.get(tasks)
@@ -55,17 +60,13 @@ def initialize_resources_on_available_nodes(paths: ProjectPaths | None = None, f
 def _process_raw_file(raw_file: Path, paths: ProjectPaths) -> str:
     # If node joins through the processing should ensure resources are available (however, it slows the process)
     # _initialize_worker_resources.remote(paths, False)
-    # Force HyperCP PACKAGE_DIR (to avoid /mnt/data instead of /mnt/shared) for the nodes
-    import hypercp.Source
-    hypercp.Source.PACKAGE_DIR = paths.src_data_dir.parent
     return process_raw_file(raw_file, paths)
 
 
-def process_deployment(paths: ProjectPaths | None = None, force: bool = False,
+def process_deployment(paths: ProjectPaths, force: bool = False,
                        start_date: datetime | None = None, end_date: datetime | None = None,
                        ray_address: str | None = None, max_in_flight: int | None = 100,
                        ray_init_kwargs: dict[str, Any] | None = None) -> None:
-    paths = paths or load_paths()
     if start_date is not None and start_date.tzinfo is None:
         start_date = start_date.replace(tzinfo=timezone.utc)
     if end_date is not None and end_date.tzinfo is None:

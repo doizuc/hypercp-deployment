@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from hypercp_deployment.config import ProjectPaths
+from hypercp_deployment.config import ProjectPaths, HypercpSourcePaths, driver_src_root
 from hypercp_deployment.distributed import process_deployment
 
 # Deployment id
@@ -8,7 +8,6 @@ deployment_id = '002'
 site = 'Socheongcho'
 
 dataset_root = Path('/mnt/shared/datasets/vdiup.ess/')
-local_root = Path("~").expanduser() / 'hypercp.data'
 char_dir = dataset_root / 'cals' /'SAM8832'
 paths = ProjectPaths(
     cfg_file=dataset_root / 'cfg' / f'VDIUP_ESS_{site}_D01.cfg',
@@ -28,16 +27,17 @@ paths = ProjectPaths(
     raw_dir=dataset_root / 'raw' / deployment_id,
     out_dir=dataset_root / 'hcp.out' / deployment_id,
     sub_dir=dataset_root / 'submitted' / deployment_id,
-    local_wk_dir=local_root / 'wk' / deployment_id,
-    shared_src_data_dir=Path('/mnt/shared/projects/hypercp-deployment/hypercp/Data'),
+    lut_dir=Path('/mnt/shared/projects/hypercp-luts'),
+    local_wk_dir=Path('~').expanduser() / 'hypercp.wk' / deployment_id,
 )
 
 
 if __name__ == "__main__":
-    ray_address = 'auto'
-    ray_init = {'runtime_env': {
-        "env_vars": {
-            "PYTHONPATH": "/mnt/shared/projects/hypercp-deployment/src:/mnt/shared/projects/hypercp-deployment",
-        },
-    }}
-    process_deployment(paths, force=False, ray_address=ray_address, ray_init_kwargs=ray_init)
+    import logging
+    def setup_worker_logging():
+        logging.basicConfig(level=logging.INFO)
+        # logging.getLogger("hypercp_deployment").setLevel(logging.DEBUG)
+    ray_init = dict(runtime_env={"worker_process_setup_hook": setup_worker_logging})
+    # debug()
+    # ray_address = 'auto'
+    process_deployment(paths, force=False, ray_address='auto', ray_init_kwargs=ray_init)

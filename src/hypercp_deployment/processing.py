@@ -10,8 +10,8 @@ import traceback
 
 sys.path.insert(0, str(Path(__file__).absolute().parents[2] / "hypercp"))  # Required by HyperCP to find its modules.
 
-from hypercp.Main import Command
-from hypercp_deployment.config import ProjectPaths, load_paths
+
+from hypercp_deployment.config import ProjectPaths
 
 logger = logging.getLogger(__name__)
 
@@ -84,14 +84,12 @@ class FilenameConvention:
         return f"*{self._date}_{self._time}_L2_*.sb"
 
 
-def discover_raw_files(paths: ProjectPaths | None = None) -> list[Path]:
-    paths = paths or load_paths()
+def discover_raw_files(paths: ProjectPaths) -> list[Path]:
     deployment_dir = paths.raw_dir
     return sorted(deployment_dir.glob(f"*{FilenameConvention.RAW_COMPRESSED_EXT}"))
 
 
-def is_processed(filename: FilenameConvention, paths: ProjectPaths | None = None) -> bool:
-    paths = paths or load_paths()
+def is_processed(filename: FilenameConvention, paths: ProjectPaths) -> bool:
     return (
         any((paths.out_dir / "L2").glob(filename.l2_filereg))
         or any((paths.out_dir / "Reports").glob(filename.l1bqc_fail_report_filereg))
@@ -102,8 +100,7 @@ def is_processed(filename: FilenameConvention, paths: ProjectPaths | None = None
     )
 
 
-def get_anc(filename: FilenameConvention, paths: ProjectPaths | None = None) -> Path | None:
-    paths = paths or load_paths()
+def get_anc(filename: FilenameConvention, paths: ProjectPaths) -> Path | None:
     if not paths.anc_dir.is_dir():
         return None
     files = sorted(item for item in paths.anc_dir.iterdir() if item.is_file() and item.name.endswith(".sb"))
@@ -121,8 +118,7 @@ def get_anc(filename: FilenameConvention, paths: ProjectPaths | None = None) -> 
     return daily_files[0]
 
 
-def uncompress_raw_file(filename: FilenameConvention, paths: ProjectPaths | None = None) -> Path | None:
-    paths = paths or load_paths()
+def uncompress_raw_file(filename: FilenameConvention, paths: ProjectPaths) -> Path | None:
     uncompressed_path = paths.local_wk_dir / "L0" / filename.raw_uncompressed_filename
     uncompressed_path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path: Path | None = None
@@ -149,8 +145,7 @@ def uncompress_raw_file(filename: FilenameConvention, paths: ProjectPaths | None
             temporary_path.unlink(missing_ok=True)
 
 
-def copy_results_to_shared_storage(filename: FilenameConvention, paths: ProjectPaths | None = None) -> None:
-    paths = paths or load_paths()
+def copy_results_to_shared_storage(filename: FilenameConvention, paths: ProjectPaths) -> None:
     for rel_dir, filereg in (
         (Path("L2"), filename.l2_filereg),
         (Path("L2") / "SeaBASS", filename.l2_sb_filereg),
@@ -164,8 +159,7 @@ def copy_results_to_shared_storage(filename: FilenameConvention, paths: ProjectP
             shutil.move(str(output_file), str(destination_dir / output_file.name))
 
 
-def process_raw_file(raw_file: Path, paths: ProjectPaths | None = None) -> str:
-    paths = paths or load_paths()
+def process_raw_file(raw_file: Path, paths: ProjectPaths) -> str:
     filename = FilenameConvention(raw_file)
     if not paths.cfg_file.exists():
         return "Failed to get configuration file"
@@ -176,7 +170,9 @@ def process_raw_file(raw_file: Path, paths: ProjectPaths | None = None) -> str:
     ancillary_file = get_anc(filename, paths)
     try:
         os.environ['HYPERINSPACE_CMD'] = 'TRUE'
-        # os.chdir(paths.src_data_dir.parent)  # Need to switch to root as path in Config files are relative
+        hypercp_dir = Path(__file__).absolute().parents[2].joinpath("hypercp")  # Node specific
+        os.chdir(hypercp_dir)  # Need to switch to root as path in Config files are relative
+        from Main import Command
         Command(str(paths.cfg_file), "RAW", str(uncompressed_file), str(paths.local_wk_dir),
                 "L1A", ancillary_file, processMultiLevel=True)
     except Exception as error:
@@ -187,8 +183,7 @@ def process_raw_file(raw_file: Path, paths: ProjectPaths | None = None) -> str:
     return "Success"
 
 
-def clean_up_shared_output(paths: ProjectPaths | None = None) -> None:
-    paths = paths or load_paths()
+def clean_up_shared_output(paths: ProjectPaths) -> None:
     if paths.local_wk_dir.exists():
         shutil.rmtree(paths.local_wk_dir)
         logger.info(f"Cleaned up node local working directory: {paths.local_wk_dir}")
