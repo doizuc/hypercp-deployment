@@ -159,9 +159,11 @@ def copy_results_to_shared_storage(filename: FilenameConvention, paths: ProjectP
             shutil.move(str(output_file), str(destination_dir / output_file.name))
 
 
-def process_raw_file(raw_file: Path, paths: ProjectPaths) -> str:
+def process_raw_file(raw_file: Path, paths: ProjectPaths, local_cfg_file: Path | None = None) -> str:
+    logger.debug(f"Processing raw file: {raw_file.name}")
     filename = FilenameConvention(raw_file)
-    if not paths.cfg_file.exists():
+    cfg_file = local_cfg_file if local_cfg_file is not None else paths.cfg_file
+    if not cfg_file.exists():
         return "Failed to get configuration file"
     paths.local_wk_dir.mkdir(parents=True, exist_ok=True)
     uncompressed_file = uncompress_raw_file(filename, paths)
@@ -173,7 +175,7 @@ def process_raw_file(raw_file: Path, paths: ProjectPaths) -> str:
         hypercp_dir = Path(__file__).absolute().parents[2].joinpath("hypercp")  # Node specific
         os.chdir(hypercp_dir)  # Need to switch to root as path in Config files are relative
         from Main import Command
-        Command(str(paths.cfg_file), "RAW", str(uncompressed_file), str(paths.local_wk_dir),
+        Command(str(cfg_file), "RAW", [str(uncompressed_file)], str(paths.local_wk_dir),
                 "L1A", ancillary_file, processMultiLevel=True)
     except Exception as error:
         logger.critical(f"Error processing {filename.raw_filename}:{error}")

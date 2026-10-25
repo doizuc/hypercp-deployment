@@ -32,6 +32,43 @@ paths = ProjectPaths(
 )
 
 
+import platform
+import ray
+from ray.util.scheduling_strategies import NodeAffinitySchedulingStrategy
+
+@ray.remote(num_cpus=0.1)
+def probe():
+    return {
+        "hostname": platform.node(),
+        "driver_src_root": str(driver_src_root),
+        "paths": paths,
+        "hcp_src_paths": str(HypercpSourcePaths()),
+    }
+
+
+def debug():
+    ray_address = 'auto'
+    ray.init(address=ray_address)
+
+    nodes = [node for node in ray.nodes() if node.get("Alive") and node.get("NodeID")]
+    tasks = [
+        probe.options(
+            scheduling_strategy=NodeAffinitySchedulingStrategy(node_id=node["NodeID"], soft=False)
+        ).remote()
+        for node in nodes
+    ]
+    results = ray.get(tasks)
+    for result in results:
+        if 'hostname' in result:
+            print(f"Node {result['hostname']}")
+        for key, value in result.items():
+            if isinstance(value, (str, Path)):
+                print(f"\t{key}: {value}")
+            elif isinstance(value, ProjectPaths):
+                print(f"\t{key}:")
+                for k, v in value.__dict__.items():
+                    print(f"\t\t{k}: {v}")
+
 if __name__ == "__main__":
     import logging
     def setup_worker_logging():

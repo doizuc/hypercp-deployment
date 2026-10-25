@@ -60,7 +60,10 @@ def initialize_resources_on_available_nodes(paths: ProjectPaths, force: bool = F
 def _process_raw_file(raw_file: Path, paths: ProjectPaths) -> str:
     # If node joins through the processing should ensure resources are available (however, it slows the process)
     # _initialize_worker_resources.remote(paths, False)
-    return process_raw_file(raw_file, paths)
+    # Adjust path to config file to point to the node-local HyperCP source code directory
+    hcp_src_paths = HypercpSourcePaths()
+    cfg_file = hcp_src_paths.cfg_dir / paths.cfg_file.name
+    return process_raw_file(raw_file, paths, cfg_file)
 
 
 def process_deployment(paths: ProjectPaths, force: bool = False,

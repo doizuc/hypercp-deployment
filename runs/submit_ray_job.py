@@ -37,9 +37,23 @@ try:
     print(f"\nJob completed with status: {status}")
 
 except KeyboardInterrupt:
-    # Cancel all jobs (if needed)
-    for job in client.list_jobs():
-        if job.status.is_terminal():
-            continue
-        print(f"Stopping job {job.submission_id}, {job.status}")
-        client.stop_job(job.submission_id)
+    try:
+        # Prompt for explicit confirmation
+        confirm = (
+            input("Are you sure you want to cancel active jobs? [y/N]: ")
+            .strip()
+            .lower()
+        )
+    except KeyboardInterrupt:
+        # User pressed Ctrl+C again at the prompt
+        confirm = "n"
+
+    if confirm in ("y", "yes"):
+        # Cancel all jobs (if needed)
+        for job in client.list_jobs():
+            if job.status.is_terminal():
+                continue
+            print(f"Stopping job {job.submission_id}, {job.status}")
+            client.stop_job(job.submission_id)
+    else:
+        print("Exiting while leaving active jobs running. Use the Ray Dashboard to monitor the jobs.")
