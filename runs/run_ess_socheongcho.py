@@ -23,12 +23,13 @@ paths = ProjectPaths(
         char_dir / 'calibration' / '20241030T101808Z' / 'Cal_SAM_8832.dat',
         char_dir / 'calibration' / '20241030T101808Z' / 'SAM_8832.ini',
     ),
-    anc_dir=dataset_root / 'anc' / site,
+    anc_dir=dataset_root / 'anc' / (site + '.sb'),
     raw_dir=dataset_root / 'raw' / deployment_id,
     out_dir=dataset_root / 'hcp.out' / deployment_id,
     sub_dir=dataset_root / 'submitted' / deployment_id,
     lut_dir=Path('/mnt/shared/projects/hypercp-luts'),
-    local_wk_dir=Path('~').expanduser() / 'hypercp.wk' / deployment_id,
+    local_wk_dir=Path('~').expanduser() / 'hypercp.ray' / deployment_id,
+    local_lut_dir=Path('~').expanduser() / 'hypercp.ray' / 'lut'
 )
 
 

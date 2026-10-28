@@ -22,6 +22,7 @@ class ProjectPaths:
     lut_dir: Path  # Path to shared source code directory (e.g., LUTs)
     # Local paths (e.g., on node-local storage) that are accessible only to the node
     local_wk_dir: Path  # Path to node-local working directory (e.g., HyperCP output)
+    local_lut_dir: Path # Path to node-local LUT directory (e.g., HyperCP LUTs)
 
 
 
@@ -78,5 +79,6 @@ def load_paths(environment: Mapping[str, str] | None = None) -> ProjectPaths:
         sub_dir=_absolute_path(env.get("HYPERCP_SUB_DIR", shared_root / "submitted")),
         lut_dir=_absolute_path(env.get("HYPERCP_LUT_DIR", shared_root / "hypercp.luts" )),
         local_wk_dir=_absolute_path(env.get("HYPERCP_LOCAL_WK_DIR", _absolute_path("~") / "hypercp.wk")),
+        local_lut_dir=_absolute_path(env.get("HYPERCP_LOCAL_WK_DIR", _absolute_path("~") / "hypercp.lut")),
     )
 

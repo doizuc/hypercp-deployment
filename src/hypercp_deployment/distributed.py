@@ -1,4 +1,5 @@
 import argparse
+from collections import Counter
 from datetime import datetime, timezone
 import logging
 from pathlib import Path
@@ -77,12 +78,13 @@ def process_deployment(paths: ProjectPaths, force: bool = False,
 
     # Get raw files to process
     raw_files = discover_raw_files(paths)
-    if not force:
-        raw_files = [raw_file for raw_file in raw_files if not is_processed(FilenameConvention(raw_file), paths)]
     if start_date is not None:
         raw_files = [raw_file for raw_file in raw_files if FilenameConvention(raw_file).datetime >= start_date]
     if end_date is not None:
         raw_files = [raw_file for raw_file in raw_files if FilenameConvention(raw_file).datetime <= end_date]
+    counts_skipped = len(raw_files)
+    raw_files = [raw_file for raw_file in raw_files if not is_processed(FilenameConvention(raw_file), paths)]
+    counts_skipped -= len(raw_files)
 
     # Initialize Ray if not already initialized
     started_ray = not ray.is_initialized()
@@ -91,31 +93,36 @@ def process_deployment(paths: ProjectPaths, force: bool = False,
         ray.init(address=ray_address, **ray_init_kwargs or {})
 
     # Distribute processing of raw files across Ray cluster
-    progress, pending = None, []
+    progress, pending, counts = None, [], Counter()
+
+    def record_result(result: str) -> None:
+        counts[result] += 1
+        if progress:
+            progress.update(1)
+
     try:
         if raw_files:
             initialize_resources_on_available_nodes(paths, force)
         if tqdm:
-            progress = tqdm(total=len(list(raw_files)), desc="HCP", unit="runs", smoothing=0)
+            progress = tqdm(total=len(raw_files), desc="HCP", unit="runs", smoothing=0)
         for raw_file in raw_files:
             pending.append(_process_raw_file.remote(raw_file, paths))
             if max_in_flight and len(pending) >= max_in_flight:
                 done, pending = ray.wait(pending, num_returns=1)
-                result = ray.get(done[0])
-                if progress:
-                    progress.update(1)
-                if result != "Success":
-                    logger.info(f"Processed {result}")
+                record_result(ray.get(done[0]))
         while pending:
             done, pending = ray.wait(pending, num_returns=1)
-            ray.get(done[0])
-            if progress:
-                progress.update(1)
+            record_result(ray.get(done[0]))
     finally:
         if progress:
             progress.close()
         if started_ray:
             ray.shutdown()
+
+    counts_success = counts["Success"] if "Success" in counts else 0
+    counts_failed = sum(count for mode, count in counts.items() if mode != "Success")
+    logger.info(f"Raw file processing completed: {counts_success}] success, {counts_failed} failed, {counts_skipped} skipped")
+    logger.info(f"\tFailure modes:\n" + "\n".join(f"\t\t{mode}: {count}" for mode, count in sorted(counts.items()) if mode != "Success"))
 
 
 def _parse_utc_date(value: str) -> datetime:

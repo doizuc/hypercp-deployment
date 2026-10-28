@@ -39,11 +39,7 @@ try:
 except KeyboardInterrupt:
     try:
         # Prompt for explicit confirmation
-        confirm = (
-            input("Are you sure you want to cancel active jobs? [y/N]: ")
-            .strip()
-            .lower()
-        )
+        confirm = input("Are you sure you want to cancel active jobs? [y/N]: ").strip().lower()
     except KeyboardInterrupt:
         # User pressed Ctrl+C again at the prompt
         confirm = "n"

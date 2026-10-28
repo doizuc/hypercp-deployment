@@ -1,8 +1,10 @@
-from datetime import datetime, timezone
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timezone, timedelta
 import lzma
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 import sys
 import tempfile
@@ -79,9 +81,51 @@ class FilenameConvention:
     def l2_filereg(self) -> str:
         return f"*{self._date}_{self._time}_L2.hdf"
 
-    @property
-    def l2_sb_filereg(self) -> str:
-        return f"*{self._date}_{self._time}_L2_*.sb"
+    # @property
+    # def l2_sb_filereg(self) -> str:
+    #     warn('The l2_sb_filereg property return incorrect values.')
+    #     return f"*{self._date}_{self._time}_L2_*.sb"
+
+def find_seabass_files(directory: Path, raw_file_name: str, time_window: timedelta = timedelta(hours=2), expect_one_match=False) -> list[Path]:
+    if time_window < timedelta(0):
+        raise ValueError("time_window must be nonnegative")
+
+    source_name = Path(raw_file_name).name.removesuffix(".xz")
+    source_match = re.search(r"(?:^|_)(\d{8})_(\d{6})(?:_|\.)", source_name)
+    if source_match is None:
+        raise ValueError(f"No timestamp in data_file_name: {raw_file_name}")
+
+    source_time = datetime.strptime("".join(source_match.groups()), "%Y%m%d%H%M%S")
+
+    try:
+        candidates = Path(directory).glob("*_L2_*.sb")
+        matches = []
+        for candidate in candidates:
+            name_match = re.search(r"_(\d{8})_(\d{6})_L2_", candidate.name)
+            if name_match is None:
+                continue
+
+            try:
+                file_time = datetime.strptime("".join(name_match.groups()), "%Y%m%d%H%M%S")
+                if abs(file_time - source_time) > time_window:
+                    continue
+                with candidate.open(encoding="utf-8") as file:
+                    for line in file:
+                        if line.startswith("/original_file_name="):
+                            original_names = line.partition("=")[2].strip().split(",")
+                            if any(Path(name.strip()).name == source_name for name in original_names):
+                                if expect_one_match:
+                                    return candidate
+                                matches.append(candidate)
+                                break
+                        elif line.strip() == "/end_header":
+                            break
+            except (OSError, UnicodeError, ValueError):
+                continue
+
+        return sorted(matches)
+    except OSError:
+        return []
 
 
 def discover_raw_files(paths: ProjectPaths) -> list[Path]:
@@ -146,9 +190,9 @@ def uncompress_raw_file(filename: FilenameConvention, paths: ProjectPaths) -> Pa
 
 
 def copy_results_to_shared_storage(filename: FilenameConvention, paths: ProjectPaths) -> None:
+    # Copy L2 hdf and report files to shared storage
     for rel_dir, filereg in (
         (Path("L2"), filename.l2_filereg),
-        (Path("L2") / "SeaBASS", filename.l2_sb_filereg),
         (Path("Reports"), filename.l2_report_filereg),
         (Path("Reports"), filename.l1bqc_fail_report_filereg),
         (Path("Reports"), filename.l2_fail_report_filereg)
@@ -156,7 +200,14 @@ def copy_results_to_shared_storage(filename: FilenameConvention, paths: ProjectP
         destination_dir = paths.out_dir / rel_dir
         destination_dir.mkdir(parents=True, exist_ok=True)
         for output_file in (paths.local_wk_dir / rel_dir).glob(filereg):
-            shutil.move(str(output_file), str(destination_dir / output_file.name))
+            shutil.copy2(str(output_file), str(destination_dir / output_file.name))
+    # Copy L2 SeaBASS files (handles different filename)
+    destination_dir = paths.out_dir / "L2" / "SeaBASS"
+    destination_dir.mkdir(parents=True, exist_ok=True)
+    seabass_file = find_seabass_files(paths.local_wk_dir / "L2" / "SeaBASS", filename.raw_filename,
+                                      time_window=timedelta(hours=2), expect_one_match=True)
+    if seabass_file:
+        shutil.copy2(str(seabass_file), str(destination_dir / seabass_file.name))
 
 
 def process_raw_file(raw_file: Path, paths: ProjectPaths, local_cfg_file: Path | None = None) -> str:
@@ -168,19 +219,33 @@ def process_raw_file(raw_file: Path, paths: ProjectPaths, local_cfg_file: Path |
     paths.local_wk_dir.mkdir(parents=True, exist_ok=True)
     uncompressed_file = uncompress_raw_file(filename, paths)
     if uncompressed_file is None:
+        logger.warning(f"Failed to uncompress file {filename.raw_filename}.")
         return "Failed to uncompress raw file"
     ancillary_file = get_anc(filename, paths)
+    if ancillary_file is None:
+        logger.warning(f"No ancillary file found for {filename.raw_filename}.")
+        return "No ancillary file found"
+    # Get root logger and suppress its output to avoid cluttering the output with HyperCP logs
     try:
         os.environ['HYPERINSPACE_CMD'] = 'TRUE'
         hypercp_dir = Path(__file__).absolute().parents[2].joinpath("hypercp")  # Node specific
         os.chdir(hypercp_dir)  # Need to switch to root as path in Config files are relative
         from Main import Command
-        Command(str(cfg_file), "RAW", [str(uncompressed_file)], str(paths.local_wk_dir),
-                "L1A", ancillary_file, processMultiLevel=True)
+        root_logger = logging.getLogger()
+        previous_level = root_logger.level
+        try:
+            root_logger.setLevel(logging.CRITICAL)  # Suppress HyperCP logging to avoid cluttering the output
+            with open(os.devnull, 'w') as null_stream:
+                with redirect_stdout(null_stream), redirect_stderr(null_stream):
+                    # Hide all output as already recorded in the reports generated by HyperCP
+                    Command(str(cfg_file), "RAW", [str(uncompressed_file)], str(paths.local_wk_dir),
+                            "L1A", str(ancillary_file), processMultiLevel=True)
+        finally:
+            root_logger.setLevel(previous_level)
     except Exception as error:
         logger.critical(f"Error processing {filename.raw_filename}:{error}")
         logger.debug(str(traceback.format_exc()))
-        return f"Failed to process file: {error}\n\n{traceback.format_exc()}"
+        return f"Failed to process file: {error}"
     copy_results_to_shared_storage(filename, paths)
     return "Success"
 
