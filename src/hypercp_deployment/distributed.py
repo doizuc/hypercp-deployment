@@ -33,6 +33,8 @@ def _initialize_worker_resources(paths: ProjectPaths, force: bool = False, drive
     # Get path to HyperCP source code on node
     node_id = ray.get_runtime_context().get_node_id()
     hcp_src_paths = HypercpSourcePaths()
+    # Create the Logs directory in the HyperCP source code directory on the node if it doesn't exist (to prevent race conditions when multiple workers try to create it simultaneously).
+    (hcp_src_paths.src_dir / "Logs").mkdir(exist_ok=True)
     # Ensure that the HyperCP source code directory has the required LUTs, configuration files, and FidRadDB files.
     ensure_luts(paths, hcp_src_paths, same_node=node_id == driver_node_id)
     ensure_config(paths, hcp_src_paths)
