@@ -21,7 +21,7 @@ _UNITS = {
 }
 
 
-def write(meta: dict, data: pd.DataFrame, path_out: Path) -> bool:
+def write(meta: dict, data: pd.DataFrame, path_out: Path, skip_empty: bool = False) -> bool:
     """
     Write a SeaBASS file with the given header and data.
 
@@ -48,13 +48,12 @@ def write(meta: dict, data: pd.DataFrame, path_out: Path) -> bool:
     value_columns = data.columns.drop('timestamp')
     missing_units = [field for field in value_columns if field not in _UNITS]
     if missing_units:
-        raise ValueError(
-            f"No SeaBASS units defined for field(s): {', '.join(missing_units)}"
-        )
+        raise ValueError(f"No SeaBASS units defined for field(s): {', '.join(missing_units)}")
 
-    data = data.loc[data[value_columns].notna().any(axis=1)].copy()
-    if data.empty:
-        return False
+    if skip_empty:
+        data = data.loc[data[value_columns].notna().any(axis=1)].copy()
+        if data.empty:
+            return False
 
     timestamps = pd.to_datetime(data.pop('timestamp')).reset_index(drop=True)
     data = data.reset_index(drop=True)

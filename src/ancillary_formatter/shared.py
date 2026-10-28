@@ -60,6 +60,13 @@ def mask_interp(time_target, time_source, data_source, max_gap_hours=3):
     time_target = time_target.astype('datetime64[ns]').astype(np.int64)
     time_source = time_source.astype('datetime64[ns]').astype(np.int64)
 
+    # Remove NaT/NaN from source data
+    valid_source = ~np.isnan(data_source) & (time_source != np.datetime64('NaT').astype('datetime64[ns]').astype(np.int64))
+    time_source = time_source[valid_source]
+    data_source = data_source[valid_source]
+    if len(time_source) == 0:
+        return np.full_like(time_target, np.nan, dtype=float)
+
     # compute gaps between consecutive aeronet samples (in seconds)
     diffs_s = (time_source[1:] - time_source[:-1]) / 1e9
     allowed_intervals = diffs_s <= (max_gap_hours * 3600)  # True where gap <= X hours

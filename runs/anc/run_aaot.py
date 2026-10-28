@@ -44,5 +44,4 @@ for day in tqdm(days):
         pd.DataFrame({'timestamp': timestamps}),
         aeronet,
     )
-    if not write(meta, ancillary, path_out):
-        tqdm.write(f'No AERONET data for {day:%Y-%m-%d}; skipping.')
+    write(meta, ancillary, path_out)

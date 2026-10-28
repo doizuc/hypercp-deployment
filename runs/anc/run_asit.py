@@ -65,5 +65,4 @@ for day in tqdm(dt_array):
         }),
         aeronet,
     )
-    if not write(meta, df, path_out):
-        tqdm.write(f"No ancillary data for {day:%Y-%m-%d}; skipping.")
+    write(meta, df, path_out)
