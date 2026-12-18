@@ -71,8 +71,9 @@ def _process_raw_file(raw_file: Path, paths: ProjectPaths) -> str:
 
 def process_deployment(paths: ProjectPaths, force: bool = False,
                        start_date: datetime | None = None, end_date: datetime | None = None,
-                       ray_address: str | None = None, max_in_flight: int | None = 100,
-                       ray_init_kwargs: dict[str, Any] | None = None) -> None:
+                       ray_address: str | None = None, max_in_flight: int | None = None,
+                       ray_init_kwargs: dict[str, Any] | None = None,
+                       enable_progress_bar: bool = False) -> None:
     if start_date is not None and start_date.tzinfo is None:
         start_date = start_date.replace(tzinfo=timezone.utc)
     if end_date is not None and end_date.tzinfo is None:
@@ -87,6 +88,7 @@ def process_deployment(paths: ProjectPaths, force: bool = False,
     counts_skipped = len(raw_files)
     raw_files = [raw_file for raw_file in raw_files if not is_processed(FilenameConvention(raw_file), paths)]
     counts_skipped -= len(raw_files)
+    logger.info(f"Discovered {len(raw_files)} raw files to process (skipped {counts_skipped} already processed files).")
 
     # Initialize Ray if not already initialized
     started_ray = not ray.is_initialized()
@@ -105,7 +107,7 @@ def process_deployment(paths: ProjectPaths, force: bool = False,
     try:
         if raw_files:
             initialize_resources_on_available_nodes(paths, force)
-        if tqdm:
+        if tqdm and enable_progress_bar:
             progress = tqdm(total=len(raw_files), desc="HCP", unit="runs", smoothing=0)
         for raw_file in raw_files:
             pending.append(_process_raw_file.remote(raw_file, paths))
@@ -123,7 +125,7 @@ def process_deployment(paths: ProjectPaths, force: bool = False,
 
     counts_success = counts["Success"] if "Success" in counts else 0
     counts_failed = sum(count for mode, count in counts.items() if mode != "Success")
-    logger.info(f"Raw file processing completed: {counts_success}] success, {counts_failed} failed, {counts_skipped} skipped")
+    logger.info(f"Raw file processing completed: {counts_success} success, {counts_failed} failed, {counts_skipped} skipped")
     logger.info(f"\tFailure modes:\n" + "\n".join(f"\t\t{mode}: {count}" for mode, count in sorted(counts.items()) if mode != "Success"))
 
 

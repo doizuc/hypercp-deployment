@@ -5,9 +5,13 @@ import time
 client = JobSubmissionClient("http://dr-e887fc35b8f7e1b9.ums.maine.edu:8265")
 
 # 2. Submit job using uv run as the entrypoint
+script = "hypercp_deployment.run"
+# script_parameters = "/mnt/shared/datasets/vdiup.ess/cfg/VDIUP_ESS_Socheongcho_D01.toml --debug-driver"  # --debug-workers"
+# script_parameters = "/mnt/shared/datasets/vdiup.ess/cfg/VDIUP_ESS_ASIT_D02.toml --debug-driver"  # --debug-workers"
+script_parameters = "/mnt/shared/datasets/vdiup.ess/cfg/VDIUP_ESS_AAOT_D01.toml --debug-driver"  # --debug-workers"
 job_id = client.submit_job(
     # Command executed on the head node inside the uploaded working directory
-    entrypoint="uv run runs/run_ess_socheongcho.py",
+    entrypoint=f"uv run -m {script} {script_parameters}",
     runtime_env={
         # Path to local directory containing main.py, pyproject.toml, and uv.lock
         "working_dir": "../",

@@ -1,5 +1,6 @@
 import os
-from dataclasses import dataclass, field
+import tomllib
+from dataclasses import dataclass, field, fields
 import logging
 from pathlib import Path
 from typing import Mapping, Iterable
@@ -23,6 +24,13 @@ class ProjectPaths:
     # Local paths (e.g., on node-local storage) that are accessible only to the node
     local_wk_dir: Path  # Path to node-local working directory (e.g., HyperCP output)
     local_lut_dir: Path # Path to node-local LUT directory (e.g., HyperCP LUTs)
+
+    def __str__(self) -> str:
+        values = "\n".join(
+            f"  {item.name}={getattr(self, item.name)!r},"
+            for item in fields(self)
+        )
+        return f"ProjectPaths(\n{values}\n)"
 
 
 
@@ -54,6 +62,38 @@ def _absolute_path(value: str | Path, relative_to: Path | None = None) -> Path:
     return path.absolute()
 
 
+def load_run_paths(config_file: str | Path) -> ProjectPaths:
+    """Load a run-specific TOML configuration and construct its project paths."""
+    with Path(config_file).expanduser().open("rb") as file:
+        config = tomllib.load(file)
+
+    dataset_root = _absolute_path(config["dataset_root"])
+    instrument_dir = Path(config["instrument_dir"]).expanduser()
+    if not instrument_dir.is_absolute():
+        raise ValueError("instrument_dir must be an absolute path")
+    instrument_dir = instrument_dir.absolute()
+    deployment_id = str(config["deployment_id"])
+
+    return ProjectPaths(
+        cfg_file=_absolute_path(config["cfg_file"], dataset_root),
+        fid_rad_db_files=tuple(
+            _absolute_path(path, instrument_dir)
+            for path in config["fid_rad_db_files"]
+        ),
+        cal_files=tuple(
+            _absolute_path(path, instrument_dir)
+            for path in config["cal_files"]
+        ),
+        anc_dir=_absolute_path(config["anc_dir"], dataset_root),
+        raw_dir=_absolute_path(config["raw_dir"], dataset_root) / deployment_id,
+        out_dir=_absolute_path(config["out_dir"], dataset_root) / deployment_id,
+        sub_dir=_absolute_path(config["sub_dir"], dataset_root) / deployment_id,
+        lut_dir=_absolute_path(config["lut_dir"]),
+        local_wk_dir=_absolute_path(config["local_wk_dir"]) / deployment_id,
+        local_lut_dir=_absolute_path(config["local_lut_dir"]),
+    )
+
+
 def load_paths(environment: Mapping[str, str] | None = None) -> ProjectPaths:
     env = os.environ if environment is None else environment
 
@@ -81,4 +121,3 @@ def load_paths(environment: Mapping[str, str] | None = None) -> ProjectPaths:
         local_wk_dir=_absolute_path(env.get("HYPERCP_LOCAL_WK_DIR", _absolute_path("~") / "hypercp.wk")),
         local_lut_dir=_absolute_path(env.get("HYPERCP_LOCAL_WK_DIR", _absolute_path("~") / "hypercp.lut")),
     )
-

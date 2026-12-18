@@ -27,3 +27,7 @@ hypercp/Data/Sample_Data/
 
 # Exclude the submit_ray_job.py script from caching, as it is only used for job submission
 runs/submit_ray_job.py
+runs/cancel_ray_job.py
+
+# Run configuration is read by the driver and does not need to be packaged for workers
+runs/configs/

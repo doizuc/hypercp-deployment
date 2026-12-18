@@ -32,6 +32,7 @@ class RayWorkingDirectoryIgnoreTests(unittest.TestCase):
         for excluded_path in (
             "conda_to_wheel/conda_to_wheel.py",
             "tests/test_distributed.py",
+            "runs/configs/socheongcho.toml",
             "hypercp/Data/Zhang_rho_db_expanded.mat",
             "hypercp/Data/Z17_LUT_40.nc",
             "hypercp/Data/Z17_LUT_30.nc",
