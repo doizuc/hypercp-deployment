@@ -31,17 +31,20 @@ class LookupTable:
 LOOKUP_TABLES = (
     LookupTable(
         filename="Zhang_rho_db_expanded.mat",
-        url="https://oceancolor.gsfc.nasa.gov/fileshare/dirk_aurin/Zhang_rho_db_expanded.mat",
+        # url="https://oceancolor.gsfc.nasa.gov/fileshare/dirk_aurin/Zhang_rho_db_expanded.mat",
+        url="https://oceancolor.gsfc.nasa.gov/fileshare/h4P9sT2cX7mN/Zhang_rho_db_expanded.mat",
         md5="e4c155f8ce92dcfa012a450a56b64e28",
     ),
     LookupTable(
         filename="Z17_LUT_40.nc",
-        url="https://oceancolor.gsfc.nasa.gov/fileshare/dirk_aurin/Z17_LUT_40.nc",
+        # url="https://oceancolor.gsfc.nasa.gov/fileshare/dirk_aurin/Z17_LUT_40.nc",
+        url="https://oceancolor.gsfc.nasa.gov/fileshare/h4P9sT2cX7mN/Z17_LUT_40.nc",
         md5="d9197436125f97c3bd8f00c6ee0185be",
     ),
     LookupTable(
         filename="Z17_LUT_30.nc",
-        url="https://oceancolor.gsfc.nasa.gov/fileshare/dirk_aurin/Z17_LUT_30.nc",
+        # url="https://oceancolor.gsfc.nasa.gov/fileshare/dirk_aurin/Z17_LUT_30.nc",
+        url="https://oceancolor.gsfc.nasa.gov/fileshare/h4P9sT2cX7mN/Z17_LUT_30.nc",
         md5="988cc08446dd00d689280397f2faa672",
     ),
 )
