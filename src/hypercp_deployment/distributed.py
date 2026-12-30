@@ -126,7 +126,8 @@ def process_deployment(paths: ProjectPaths, force: bool = False,
     counts_success = counts["Success"] if "Success" in counts else 0
     counts_failed = sum(count for mode, count in counts.items() if mode != "Success")
     logger.info(f"Raw file processing completed: {counts_success} success, {counts_failed} failed, {counts_skipped} skipped")
-    logger.info(f"\tFailure modes:\n" + "\n".join(f"\t\t{mode}: {count}" for mode, count in sorted(counts.items()) if mode != "Success"))
+    if counts_failed:
+        logger.info(f"\tFailure modes:\n" + "\n".join(f"\t\t{mode}: {count}" for mode, count in sorted(counts.items()) if mode != "Success"))
 
 
 def _parse_utc_date(value: str) -> datetime:
